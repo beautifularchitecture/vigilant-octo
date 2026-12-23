@@ -14,7 +14,9 @@ def test_load_watchlist_yaml() -> None:
     data = load_yaml(CONFIG_DIR / "watchlist.yaml")
     etfs = data["etfs"]
     tickers = {e["ticker"] for e in etfs}
+    assert "CBA.AX" in tickers
     assert "IVV.AX" in tickers
+    assert "VAS.AX" in tickers
     assert "VOO" in tickers
     assert all(e["etf_type"] in {"broad", "narrow"} for e in etfs)
 

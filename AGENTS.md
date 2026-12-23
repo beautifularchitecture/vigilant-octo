@@ -4,6 +4,7 @@ Read this first. This repo is currently a planning/spec-only workspace (no appli
 
 ## Where to look (source of truth)
 
+- `docs/status.md` — what is done, verified commands/results, and the next phase (resume here).
 - `docs/intent.md` — product purpose, scope, principles, open questions.
 - `docs/tech-stack.md` — chosen tools/libs and constraints (Python 3.11+, free data only).
 - `docs/data-model.md.md` — SQLite schema, config files, data flow, retention rules.
@@ -29,6 +30,9 @@ Note: some doc filenames use a double `.md.md` suffix (see list above); use the 
 - Phase 2 price fetch (network; idempotent): `uv run python -m src.fetch_prices` (`--market ASX|US` optional)
 - Phase 3 indicators (idempotent): `uv run python -m src.indicators` (`--market ASX|US` optional)
 - Phase 4 verdicts, no news (idempotent): `uv run python -m src.verdict` (`--market ASX|US` optional)
+- Phase 5 backtest (writes `docs/backtest-report.md`): `uv run python -m src.backtest`
+- Phase 6 dashboard: `uv run streamlit run src/dashboard.py`
+- Phase 7 scheduler (idempotent, per market): `uv run python -m src.scheduler --market ASX|US`
 - Run tests: `uv run pytest -q`
 
 ## Hard rules (from docs; do not drift)

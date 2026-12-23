@@ -24,3 +24,19 @@ etfs:
     etf_type: broad
     active: true
     notify: true
+
+  - ticker: VAS.AX
+    name: Vanguard Australian Shares Index ETF
+    market: ASX
+    currency: AUD
+    etf_type: broad
+    active: true
+    notify: true
+
+  - ticker: CBA.AX
+    name: Commonwealth Bank of Australia
+    market: ASX
+    currency: AUD
+    etf_type: narrow
+    active: true
+    notify: true

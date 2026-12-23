@@ -52,17 +52,19 @@ def test_setup_runs_twice_without_errors_and_no_duplicate_etfs(tmp_path: Path) -
     first = setup(db_path=db_path, watchlist_path=watchlist)
     second = setup(db_path=db_path, watchlist_path=watchlist)
 
-    assert first["etfs_inserted"] == 3
+    assert first["etfs_inserted"] == 5
     assert second["etfs_inserted"] == 0
-    assert first["etf_count"] == 3
-    assert second["etf_count"] == 3
+    assert first["etf_count"] == 5
+    assert second["etf_count"] == 5
     assert set(first["tables"]) == EXPECTED_TABLES
 
     conn = get_connection(db_path)
     try:
         rows = conn.execute("SELECT ticker, market, currency, etf_type FROM etf ORDER BY ticker").fetchall()
         assert [(r["ticker"], r["market"], r["currency"], r["etf_type"]) for r in rows] == [
+            ("CBA.AX", "ASX", "AUD", "narrow"),
             ("IVV.AX", "ASX", "AUD", "broad"),
+            ("VAS.AX", "ASX", "AUD", "broad"),
             ("VOO", "US", "USD", "broad"),
             ("VTI", "US", "USD", "broad"),
         ]

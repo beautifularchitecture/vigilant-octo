@@ -11,6 +11,9 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 - Phase 2 (price fetching): yfinance fetch with Stooq fallback, adjusted prices stored, `job_run` logged (idempotent).
 - Phase 3 (indicators): 200DMA, % from 200DMA, 12m high/low, drawdown, RSI(14) stored in `indicator_daily` (idempotent).
 - Phase 4 (verdict engine, no news): score/verdict/confidence/target/reason from signals A–C (config thresholds), saved to `verdict` (idempotent).
+- Phase 5 (backtest): replay + plain-monthly comparison report at `docs/backtest-report.md` (threshold tuning decision pending owner review).
+- Phase 6 (dashboard): Streamlit Home + ETF Detail (charts/RSI/reason/target).
+- Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> verdict`) per market with per-step job_run logging/failure handling.
 
 ## Setup
 
@@ -40,6 +43,17 @@ uv run python -m src.indicators
 # Phase 4: compute/store latest verdicts (no news; idempotent)
 uv run python -m src.verdict
 # optional: --market ASX|US
+
+# Phase 5: backtest (writes docs/backtest-report.md)
+uv run python -m src.backtest
+
+# Phase 6: dashboard
+uv run streamlit run src/dashboard.py
+
+# Phase 7: run daily pipeline (per market; idempotent)
+uv run python -m src.scheduler --market US
+uv run python -m src.scheduler --market ASX
+# or both: uv run python -m src.scheduler
 ```
 
 Phase 0 expected: prints a hello message and confirms `config/thresholds.yaml` and `config/watchlist.yaml` loaded.
