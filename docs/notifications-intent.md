@@ -21,11 +21,12 @@ Tell me on my phone when something changes that matters for my long-term ETF buy
 
 ## 3. What triggers a message
 
-- Verdict change for any watched ETF (for example wait to invest now).
+- Verdict change for any watched ETF (for example wait to invest a little / invest now).
 - Price reaches or falls below the target entry price.
 - Major event flag: rate decision, market crash day, war or political shock, on a watched market. This follows the news rules in intent.md, section 5.
 - The 30-day fallback: a reminder that the regular monthly buy is due because no dip came.
 - Data problem: the daily run failed or data looks stale.
+- Future (intent 2B, details undecided): a “reduce risk / consider selling” risk-warning status/verdict change, with explicit triggers and calm wording. No auto-trades; decision aid only.
 
 ## 4. What does not trigger a message
 
@@ -40,6 +41,7 @@ Tell me on my phone when something changes that matters for my long-term ETF buy
 - Example: “VOO: invest now (72% confidence). Price is 9% below its high and near the 200-day average. Target entry: $X.”
 - Ends with a short reminder that it is a decision aid, not financial advice.
 - No alarm wording and no urgency tricks.
+- If a future risk-warning/“reduce risk / consider selling” status is added, message must explain why and state clearly it is not an order to trade.
 
 ## 6. Frequency and limits
 
@@ -71,3 +73,4 @@ Tell me on my phone when something changes that matters for my long-term ETF buy
 
 - Digest or single alerts as the default?
 - Should a failed daily run alert me immediately or wait for the morning?
+- If intent 2B is implemented, should “reduce risk / consider selling” alerts be on by default, and what cooldown/dedupe applies?

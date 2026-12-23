@@ -1,6 +1,6 @@
 # vigilant-octo
 
-Personal, single-user decision aid for long-term (5–10 year) ETF investing (ASX/US). It produces a target entry price, a verdict (`invest now` / `invest half` / `wait`), and a confidence level using free data only. **Decision aid, not financial advice. The app never places trades.**
+Personal, single-user decision aid for long-term (5–10 year) ETF investing (ASX/US). It produces a target entry price, a verdict (`invest now` / `invest a little` (small amount) / `wait`), and a confidence level using free data only. **Decision aid, not financial advice. The app never places trades.**
 
 This repo is being built in phases. See `docs/build-plan.md.md` for the plan and `AGENTS.md` for agent working rules.
 
@@ -13,7 +13,7 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 - Phase 4 (verdict engine, no news): score/verdict/confidence/target/reason from signals A–C (config thresholds), saved to `verdict` (idempotent).
 - Phase 5 (backtest): replay + plain-monthly comparison report at `docs/backtest-report.md` (threshold tuning decision pending owner review).
 - Phase 6 (dashboard): Streamlit Home + ETF Detail (charts/RSI/reason/target).
-- Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> news -> verdict`) per market with per-step job_run logging/failure handling.
+- Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> news -> verdict -> notify` best-effort) per market with per-step job_run logging/failure handling.
 - Phase 8 (Telegram alerts): verdict-change notifications with dedupe + Sydney quiet-hours hold/flush; test message command.
 - Phase 9 (news/sentiment): RSS news fetch + VADER sentiment + event flags; Signal D nudges score (max +/-10); News screen/panel in dashboard.
 - Phase 10 (polish): first-run setup wizard, History/Settings screens, refresh/empty/error states; fresh install can be set up end-to-end from the UI.

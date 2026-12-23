@@ -6,6 +6,7 @@ Living record of what is implemented and what comes next. Update this when a pha
 
 - **Current phase:** Phase 11 prepared (hosting artifacts in repo). **Deployment still required for done-check.** (Backtest tuning decision still pending owner review.)
 - Repo now includes DB, price fetch, indicators, verdict engine (with news signal D), backtest report, Streamlit dashboard (setup/history/settings), scheduler, Telegram notifications, RSS news/sentiment, and backup/hosting docs.
+- New intent additions (docs/intent.md 11-13) have been propagated into docs (UX/verdict/notifications/data-model/tech-stack/build-plan) as intent notes; implementation still needs spec decisions.
 - Date of this update: 2026-12-23.
 
 ## Completed phases
@@ -114,11 +115,17 @@ uv run python -m src.backup
 ## Next steps (resume here)
 
 1. **Review backtest / threshold tuning (owner decision)**: `docs/backtest-report.md` shows lower avg cost but lower total value vs plain monthly buying (cash drag). If you want to tune `config/thresholds.yaml`, re-run `uv run python -m src.backtest`.
-2. **Phase 11 — Hosting (optional)** (`docs/build-plan.md.md`): choose a free option, move secrets safely, weekly DB backup. Read: `docs/tech-stack.md` section 9, `docs/data-model.md.md` section 8.
-3. If desired, wire remaining Telegram triggers (target hit/event/fallback/data_problem) and add a Telegram send from scheduler.
+2. **Phase 11 — Hosting (optional)** (`docs/build-plan.md.md`): choose a free option, move secrets safely, weekly DB backup. Read: `docs/tech-stack.md` section 10, `docs/data-model.md.md` section 8.
+3. **New intent spec decisions before implementation**:
+   - Intent 1 (undecided): keep 3-tier verdicts with "Invest a little" label and optional % label, or move to transparent 0–100% model (needs formula + 5–10y backtest objective/risk constraints).
+   - Intent 2B (direction chosen): define "reduce risk / consider selling" triggers/scope/wording and how it fits long-term strategy (no auto-trades).
+   - Intent 3B (direction chosen): define detailed "why this status" UI/reason structure.
+   - Intent 12: define deepagents/provider interface, OpenRouter env config, first LLM tasks, and fallback/eval rules.
+   - Intent 13: implement appearance mode (`System` default/Light/Dark) when picked up.
+4. **Optional enhancement**: tune remaining Telegram trigger rules/digest defaults as needed (triggers are wired in code; scheduler notify step is best-effort).
 
 ## Open decisions (see docs)
 
-- `docs/intent.md`: allocation suggestion weights/risk profiles; watchlist; fixed vs verdict-scaled amount; local vs hosted.
-- `docs/verdict-logic.md.md`: ASX vs US thresholds; monthly amount scaling; allocation-weight rules.
-- `docs/build-plan.md.md`: does backtest change thresholds before Phase 6? which free host for Phase 11?
+- `docs/intent.md`: allocation suggestion weights/risk profiles; watchlist; fixed vs verdict-scaled amount; local vs hosted; 0–100% model choice; 2B trigger details; 3B structure; LLM scope.
+- `docs/verdict-logic.md.md`: ASX vs US thresholds; monthly amount scaling; allocation-weight rules; intent 1/2B/3B/12 details.
+- `docs/build-plan.md.md`: does backtest change thresholds before Phase 6? which free host for Phase 11? intent 1/2B/12 scope.

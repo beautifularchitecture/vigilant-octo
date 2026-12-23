@@ -5,10 +5,11 @@ This is the heart of the app. Purpose is in intent.md. Data sources and librarie
 ## 1. Outputs per ETF
 
 - Score from 0 to 100.
-- Verdict: invest now, invest half, or wait.
+- Verdict: invest now, invest a little (small amount / partial buy), or wait. (Internal value may remain `invest_half` for compatibility; UI label is "Invest a little".)
 - Confidence percentage.
 - Target entry price.
-- One-line plain reason.
+- Plain reason behind the current status (why this status, main tradeoff / why not full amount now).
+- Future (intent, decision pending): optional invest-percentage recommendation (0–100%) and/or risk-warning verdict (see Open questions).
 
 ## 2. Inputs
 
@@ -57,8 +58,10 @@ Start at 50. Add the points from each signal below. Clamp the final score to 0 t
 ## 4. Verdict from score
 
 - 65 or above: invest now.
-- 40 to 64: invest half.
+- 40 to 64: invest a little ("invest half" internal value) — partial buy / small amount.
 - Below 40: wait.
+
+Planned intent (not implemented): evaluate a transparent 0–100% invest recommendation optimised for 5–10 year outcome with backtest evidence. Until defined, keep the 3-tier rule.
 
 ## 5. Confidence
 
@@ -89,8 +92,10 @@ Start at 50. Add the points from each signal below. Clamp the final score to 0 t
 ## 9. Reason text
 
 - Built from the two strongest signals, in plain words.
-- Example: “Price is 9% below its 12-month high and near the 200-day average.”
+- Must explain why the current status was chosen (including why not full amount now / why wait / why invest a little) and the main tradeoff.
+- Example: “Price is 9% below its 12-month high and near the 200-day average, so a small add makes sense but not a full buy.”
 - Always ends with the decision-aid reminder on the detail screen, not in every line.
+- Optional future: LLM/agent may enrich wording, but deterministic rule-based reason remains the baseline/fallback.
 
 ## 10. Edge cases
 
@@ -112,3 +117,7 @@ Start at 50. Add the points from each signal below. Clamp the final score to 0 t
 - Should thresholds differ for ASX and US ETFs?
 - Should the monthly amount scale with the verdict, or stay fixed?
 - For the optional allocation suggestion: what simple risk-profile weights should apply across broad vs narrow ETFs, and should the verdict/confidence adjust the suggested split? (Keep rules transparent; decision aid only.)
+- Intent 1 (undecided): keep 3 tiers (`invest_now` / `invest_a_little` label for `invest_half` / `wait`) with an optional suggested % label, or replace with a transparent 0–100% invest recommendation? If 0–100%, define formula, risk constraints, and backtest objective for “best 5–10 year outcome”.
+- Intent 2B (decided direction, details undecided): add a “reduce risk / consider selling” verdict/status. Define triggers (e.g. major negative event + trend break + drawdown), scope (broad vs narrow ETFs), wording/copy guardrails, and how it interacts with long-term hold strategy. No auto-trades; decision aid only.
+- Intent 3B (decided direction): show detailed reason behind the current status. Define exact UI structure (per-signal breakdown vs short tradeoff block) and wording.
+- Intent 12 (LLM/agent layer): define provider interface (deepagents), OpenRouter env/config, which tasks use LLM (explanation/news/risk summary/sentiment), and fallback/evaluation rules. Deterministic rule-based verdict remains baseline.

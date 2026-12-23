@@ -54,17 +54,25 @@ A personal tool for long-term (5 to 10 year) ETF investing across ASX and US mar
 
 - Telegram bot (free, works on iPhone), created with BotFather and called through the Telegram Bot API with the requests library. Token and chat ID are kept in environment variables. Messages follow the rules in notifications-intent.md. Email via SMTP is an optional backup.
 
-## 9. Hosting
+## 9. LLM/agent layer (optional, intent)
+
+- Optional only. The deterministic rule-based verdict/signals remain the baseline and source of truth for scoring.
+- Agent framework: deepagents (planned) with a small model-provider abstraction so providers can be swapped.
+- Initial provider target: OpenRouter (free models) configured via environment variables (e.g. API key/model id). No secrets in code/config/logs/DB.
+- Intended uses: plain-language reason/explanation assist, news/risk summarization, sentiment/context assist. Advisory only; must show uncertainty and fall back to non-LLM path on error/timeout/missing config.
+- Not used for trade execution and not presented as price prediction or financial advice.
+
+## 10. Hosting
 
 - Start local on your own machine.
 - Later option: Streamlit Community Cloud or a small free-tier VM.
 
-## 10. Testing and quality
+## 11. Testing and quality
 
 - pytest for indicator and verdict logic.
 - Backtest the verdict rules on 10+ years of history before trusting them.
 
-## 11. Limits to keep in mind
+## 12. Limits to keep in mind
 
 - Free data can be delayed, patchy or change without notice.
 - News sentiment is a weak signal and only nudges the verdict.

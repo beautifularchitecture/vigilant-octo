@@ -66,7 +66,7 @@ One row per ETF per day, kept forever for the History screen.
 
 - etf\_id, date.
 - score: integer, 0 to 100.
-- verdict: text (invest\_now, invest\_half, wait, not\_enough\_data).
+- verdict: text (invest\_now, invest\_half, wait, not\_enough\_data). UI label for `invest_half` is “Invest a little”. Future intent 2B may add a risk-warning verdict (name/trigger undecided; no auto-trade).
 - confidence: integer, 40 to 90.
 - target\_price: decimal.
 - reason: text.
@@ -90,7 +90,8 @@ Key and value pairs.
 
 - key: text, primary key.
 - value: text.
-- Examples: monthly\_amount, fallback\_days, risk\_profile (conservative/balanced/growth), quiet\_hours\_start, quiet\_hours\_end, digest\_mode, theme.
+- Examples: monthly\_amount, fallback\_days, risk\_profile (conservative/balanced/growth), quiet\_hours\_start, quiet\_hours\_end, digest\_mode, appearance\_mode (`system` default / `light` / `dark`), theme (legacy).
+- Future (intent 12): LLM/agent settings may store non-secret config only (enabled flag, provider name, model id). API keys/tokens remain environment variables only.
 
 ### job\_run
 
@@ -128,9 +129,11 @@ Key and value pairs.
 1. fetch\_prices writes price\_daily.
 2. compute reads price\_daily, writes indicator\_daily.
 3. fetch\_news writes news\_item.
-4. compute verdicts reads indicators and news, writes verdict.
+4. compute verdicts reads indicators and news, writes verdict (deterministic baseline).
 5. notify reads verdict, writes notification\_log, sends Telegram.
 6. Each step writes a job\_run row.
+
+Future (intent 12): an optional LLM/agent explanation/sentiment step may run after news/verdict inputs are available; it must not block or replace the baseline verdict and must fall back cleanly when unavailable.
 
 ## 8. Backup
 

@@ -4,7 +4,7 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 
 ## 1. Design goals
 
-- Answer in under a minute: invest now, invest half, or wait.
+- Answer in under a minute: invest now, invest a little, or wait.
 - Calm, not jumpy. No flashing tickers, no red alarm colours for normal dips.
 - Every verdict shows a plain reason.
 - Desktop first, readable on a phone.
@@ -15,14 +15,14 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 
 - One card per ETF (e.g. IVV.AX, VOO, VTI).
 - Each card shows: ticker, current price, verdict badge, confidence percentage, target entry price.
-- Cards sorted by verdict: invest now first, then half, then wait.
+- Cards sorted by verdict: invest now first, then invest a little, then wait.
 - Optional "amount to invest" input: shows a suggested ratio/amount split across watched ETFs based on the selected risk profile (decision aid only, not advice).
 - Top bar: last updated time, market status for ASX and US.
 
 ### Screen 2: ETF Detail
 
 - Header: ticker, name, price, verdict badge, confidence.
-- Block A, Verdict and reason: one or two plain sentences, e.g. “Price is 8% below its high and near the 200-day average.”
+- Block A, Verdict and reason: clear plain-language reason behind the current status (why this status was chosen), including the main tradeoff / why not full amount now. Example: “Price is 8% below its high and near the 200-day average, so adding a little is reasonable but not a full buy.”
 - Block B, Target entry price: the price level, plus how far today’s price is from it.
 - Block C, Price chart: line with the 200-day average. Range toggle: 1Y, 5Y, 10Y, Max.
 - Block D, Drawdown chart: depth below the previous high.
@@ -47,6 +47,7 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 - Monthly investment amount and the 30-day fallback rule.
 - Allocation preference (simple long-term risk profile, e.g. conservative/balanced/growth) used to suggest a split when an amount is entered.
 - Notification choices: email or Telegram, only on verdict change.
+- Appearance: System (default), Light, Dark.
 - Update schedule.
 
 ## 3. Navigation
@@ -63,8 +64,9 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 - Primary accent: calm blue (#2563EB).
 - Verdict colours:
   - Invest now: green (#16A34A).
-  - Invest half: amber (#D97706).
+  - Invest a little (partial buy): amber (#D97706).
   - Wait: slate blue-grey (#64748B), deliberately not red.
+  - Reduce risk / consider selling (if enabled): muted amber/red tone (to be finalised) — never flashing; always with text label and plain reason.
 - Chart lines: price in blue, 200-day average in amber, drawdown in a soft grey-blue fill.
 - Never rely on colour alone. Verdict badges always carry text.
 

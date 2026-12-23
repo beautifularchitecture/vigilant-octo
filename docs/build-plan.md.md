@@ -91,8 +91,16 @@ Build the app in small phases, one at a time. Each phase has a goal, tasks, and 
 
 - Goal: run it somewhere always on.
 - Tasks: choose a free option, move secrets safely, weekly database backup.
-- Docs: tech-stack.md section 9, data-model.md section 8.
+- Docs: tech-stack.md sections 10, data-model.md section 8.
 - Done when: the daily job runs without your laptop being on.
+
+## Planned intent additions (needs spec decisions before scheduling)
+
+- **2B risk warning / reduce-risk status:** define triggers, scope, wording, data model/verdict value, UI, and alert behavior. No auto-trades.
+- **3B detailed reason:** define reason structure (per-signal/tradeoff) and update verdict reason + detail UI.
+- **Appearance mode:** add `System` (default) / `Light` / `Dark` setting and apply across dashboard.
+- **Optional LLM/agent layer:** deepagents + provider abstraction, OpenRouter-first env config, advisory explanations/news-risk summary; deterministic baseline remains.
+- **Invest % (0–100%) idea (undecided):** decide 3-tier+label vs 0–100% model; if 0–100%, define formula + backtest objective/risk constraints.
 
 ## Order at a glance
 
@@ -102,3 +110,6 @@ Skeleton, database, prices, indicators, verdicts, backtest, dashboard, scheduler
 
 - Which free host, if any, for phase 11?
 - Does the backtest result change any thresholds before phase 6?
+- Intent 1 undecided: keep 3-tier verdicts with “Invest a little” label vs 0–100% invest recommendation model.
+- Intent 2B details undecided: triggers/scope/wording for “reduce risk / consider selling”.
+- Intent 12 scope undecided: which LLM tasks ship first and what provider/config interface to standardize.
