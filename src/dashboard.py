@@ -268,7 +268,7 @@ FIT_MEANING = {
 
 
 def fee_text(row: dict) -> str:
-    return "check provider" if row["fee_pct"] is None else f"{row['fee_pct']:.2f}%"
+    return "not checked" if row["fee_pct"] is None else f"{row['fee_pct']:.2f}%"
 
 
 def page_discover() -> None:
@@ -303,16 +303,19 @@ def page_discover() -> None:
     funds = result["funds"]
     st.dataframe(
         pd.DataFrame([{
-            "Ticker": f["ticker"], "Name": f["name"], "Fit": f["fit"], "Price signal": VERDICT_LABELS[f["verdict"]],
+            "Ticker": f["ticker"], "Fit": f["fit"], "Price signal": VERDICT_LABELS[f["verdict"]],
             "Below past-year high %": None if f["drawdown_12m"] is None else abs(f["drawdown_12m"]),
             "Worst fall %": abs(f["worst_fall"]), "Yearly fee": fee_text(f),
             "Past yearly return %": f["yearly_return"], "Years of history": f["years"],
-            "Moves with your plan": f["similarity"], "Closest to": f.get("closest_to"),
+            "Moves with your plan": f["similarity"], "Closest to": f.get("closest_to"), "Name": f["name"],
         } for f in funds]),
         hide_index=True,
-        column_config={name: st.column_config.Column(help=TERMS[name.removesuffix(" %")]) for name in (
-            "Ticker", "Fit", "Price signal", "Below past-year high %", "Worst fall %", "Yearly fee",
-            "Past yearly return %", "Years of history", "Moves with your plan", "Closest to")},
+        column_config={
+            **{name: st.column_config.Column(help=TERMS[name]) for name in ("Ticker", "Fit", "Price signal", "Yearly fee", "Closest to")},
+            **{name: st.column_config.NumberColumn(help=TERMS[name.removesuffix(" %")], format=fmt) for name, fmt in (
+                ("Below past-year high %", "%.1f"), ("Worst fall %", "%.0f"), ("Past yearly return %", "%.1f"),
+                ("Years of history", "%.1f"), ("Moves with your plan", "%.2f"))},
+        },
         alt="Scanned ETFs with fit, price signal, falls, fees and past returns",
     )
     st.caption("Past returns do not predict future ones, and funds with different lengths of history are not comparable. Click a column to sort.")
@@ -458,8 +461,64 @@ def page_history() -> None:
                                 "agreement": st.column_config.Column(help=TERMS["Signal agreement"])})
 
 
+GUIDE = {
+    "First time (about 15 minutes, once)": """
+1. Press **Update data** in the sidebar and wait for it to finish.
+2. Read **Before your first investment** at the bottom of **This month**.
+3. Open **Settings**. Check your target mix, your broker's fee per order and your usual monthly amount, then **Save**.
+4. Open **My holdings** and add anything you already own, so the plan starts from the truth.
+5. Optional: add your Telegram and AI keys to the `.env` file, restart the app, and send a test message from **Settings**.
+""",
+    "Every month (about 10 minutes)": """
+1. Press **Update data**.
+2. Open **This month** and type how much you are investing.
+3. Read the suggested orders and any **worth reviewing** warning.
+4. Place the order yourself at your broker. This app cannot trade. Check the live price there, as it will differ a little.
+5. Come back, open **I bought something: record it**, and enter the units, price and fee you actually got.
+
+That is the whole routine. You do not need to check prices every day.
+""",
+    "When you get a phone alert": """
+- **Price signal changed** or **price reached a lower level:** information only. Keep to your plan.
+- **Major news:** read it if you like. One headline is not a reason to act.
+- **Monthly reminder:** do the monthly routine above, or record a purchase you forgot to enter.
+- **Data problem:** press **Update data**. If it keeps failing, don't rely on the numbers.
+
+Alerts arrive only if the daily schedule is installed and the computer is on (see `docs/setup-guide.md`, section 10).
+""",
+    "Which screen answers which question?": """
+| Your question | Screen |
+|---|---|
+| What should I buy now? | **This month** |
+| Why does a fund say Wait? | **ETFs**, under **Why** |
+| Is there another fund worth a look? | **Discover** |
+| What do I own, and am I on target? | **My holdings** |
+| What is happening in the world? | **News** |
+| Were past signals any good? | **History** |
+| What does this word mean? | The **?** beside it, or the list below |
+""",
+    "Adding a new fund to your plan": """
+1. In **Discover**, press **Scan funds now** and compare: what it holds, worst fall, fee, then price signal.
+2. Choose the fund and press **Watch**.
+3. Press **Update data**.
+4. In **Settings**, give it a target share. All shares must add up to 100, so lower another one.
+
+Change your mix rarely, for a reason you could explain to someone else.
+""",
+    "Habits that help (and ones that hurt)": """
+**Helpful:** invest regularly, keep orders few, record every purchase, download your records at tax time, and review your mix once a year.
+
+**Harmful:** checking daily, selling because prices fell, buying only because something fell or rose a lot, and treating a score or an AI answer as a prediction.
+""",
+}
+
+
 def page_learn() -> None:
     st.title("Learn")
+    st.subheader("How to use this app")
+    for title, text in GUIDE.items():
+        with st.expander(title, expanded=title.startswith("First time")):
+            st.markdown(text)
     st.subheader("The idea in four lines")
     st.markdown(
         "- Buy broad funds, so you own hundreds of companies at once.\n"
