@@ -27,6 +27,8 @@ Note: some doc filenames use a double `.md.md` suffix (see list above); use the 
 - Phase 0 smoke check: `uv run python main.py`
 - Phase 1 DB setup/seed (idempotent): `uv run python -m src.db`
 - Phase 2 price fetch (network; idempotent): `uv run python -m src.fetch_prices` (`--market ASX|US` optional)
+- Phase 3 indicators (idempotent): `uv run python -m src.indicators` (`--market ASX|US` optional)
+- Phase 4 verdicts, no news (idempotent): `uv run python -m src.verdict` (`--market ASX|US` optional)
 - Run tests: `uv run pytest -q`
 
 ## Hard rules (from docs; do not drift)

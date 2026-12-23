@@ -9,6 +9,8 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 - Phase 0 (skeleton): runnable entrypoint + config loading.
 - Phase 1 (database): SQLite schema created + watchlist seeded.
 - Phase 2 (price fetching): yfinance fetch with Stooq fallback, adjusted prices stored, `job_run` logged (idempotent).
+- Phase 3 (indicators): 200DMA, % from 200DMA, 12m high/low, drawdown, RSI(14) stored in `indicator_daily` (idempotent).
+- Phase 4 (verdict engine, no news): score/verdict/confidence/target/reason from signals A–C (config thresholds), saved to `verdict` (idempotent).
 
 ## Setup
 
@@ -29,6 +31,14 @@ uv run python -m src.db
 
 # Phase 2: fetch 10y daily prices (yfinance, Stooq fallback; idempotent)
 uv run python -m src.fetch_prices
+# optional: --market ASX|US
+
+# Phase 3: compute indicators from stored prices (idempotent)
+uv run python -m src.indicators
+# optional: --market ASX|US
+
+# Phase 4: compute/store latest verdicts (no news; idempotent)
+uv run python -m src.verdict
 # optional: --market ASX|US
 ```
 
