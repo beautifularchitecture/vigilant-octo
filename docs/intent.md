@@ -84,6 +84,7 @@ Full list: see tech-stack.md, section 11.
 - Decided (2026-12-24, owner delegated): the home screen is a monthly plan in A$ that invests the full amount and records purchases. Default mix VAS.AX 40 / VGS.AX 60, editable; IVV.AX, VOO, VTI are watch-only.
 - Decided (2026-12-24): AI layer uses LangChain with any OpenAI-compatible provider (OpenRouter `openrouter/free` by default), not deepagents. It explains only, and never receives holdings or amounts.
 - Decided (2026-12-24): the risk warning is "worth reviewing", never "sell". Invest-percentage (0-100%) is not built; the backtest gives no basis for it.
+- Decided (2026-12-24, owner asked): a Discover screen scans the ASX ETFs in `config/discover.yaml`. It orders by fit with the plan, not by price signal, and never ranks by expected return. Unchecked fees show as "check provider".
 
 ## 11. Intent additions (2026-12-23 07:40:07 UTC)
 

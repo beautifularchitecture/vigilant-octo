@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from typing import Any, Callable
 
-from src.db import get_connection, utc_now_iso
+from src.db import get_connection, setup, utc_now_iso
 from src.env import load_env
 from src.fetch_news import run_fetch_news
 from src.fetch_prices import run_fetch_prices
@@ -115,6 +115,7 @@ def main() -> None:
     parser.add_argument("--market", choices=["ASX", "US"], help="Run for one market only (default: ASX then US)")
     args = parser.parse_args()
     load_env()
+    setup()  # creates the database on a fresh install; safe to repeat
 
     markets = [args.market] if args.market else ["ASX", "US"]
     all_results: list[dict[str, Any]] = []

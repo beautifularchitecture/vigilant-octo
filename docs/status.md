@@ -87,7 +87,8 @@ Living record of what is implemented and what comes next. Update this when a pha
 ### Review fixes and owner features (2026-12-24)
 - Fixed: whole-word news matching, dead Reuters feeds replaced by CNBC, repeating alerts, dry-run recording messages, stale adjusted prices, unfinished-day prices, ignored settings, mixed-currency split.
 - Added: `src/planner.py`, `src/llm.py`, `src/glossary.py`, `src/env.py`, `config/portfolio.yaml`, new dashboard, VGS.AX.
-- Verified: `uv run pytest -q` => 87 passed; live fetch + pipeline + every dashboard page on a throwaway copy.
+- Added: Discover screen (`src/discover.py`, `config/discover.yaml`). Fees for Vanguard funds other than VGS are not yet filled in.
+- Verified: `uv run pytest -q` => 90 passed; live fetch + pipeline + every dashboard page on a throwaway copy.
 - Not verified: a real AI reply and a real Telegram send (need the owner's keys); unattended scheduled runs.
 
 ## How to run / verify

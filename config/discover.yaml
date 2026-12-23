@@ -1,0 +1,27 @@
+# Funds the Discover screen scans. All trade on the ASX in Australian dollars.
+# role: core (broad shares) | narrow (one theme, region or sector) | cushion (bonds)
+# fee_pct is the yearly fee in percent. null means it has not been checked: never guess it.
+# Fees were read on 2026-12-24 from the source named. Check the provider before buying.
+
+similar_correlation: 0.9   # at or above this, a fund moves almost the same as your plan
+
+funds:
+  - {ticker: VAS.AX, role: core, name: Vanguard Australian Shares, holds: "About 300 of the largest Australian companies.", fee_pct: null}
+  - {ticker: A200.AX, role: core, name: Betashares Australia 200, holds: "The 200 largest Australian companies.", fee_pct: 0.04, fee_source: Betashares}
+  - {ticker: VGS.AX, role: core, name: Vanguard International Shares, holds: "Large and mid-sized companies in developed countries outside Australia, mostly the US.", fee_pct: 0.18, fee_source: Yahoo Finance}
+  - {ticker: BGBL.AX, role: core, name: Betashares Global Shares, holds: "Large and mid-sized companies in developed countries outside Australia.", fee_pct: 0.08, fee_source: Betashares}
+  - {ticker: IVV.AX, role: core, name: iShares S&P 500, holds: "500 large US companies.", fee_pct: 0.04, fee_source: iShares}
+  - {ticker: VTS.AX, role: core, name: Vanguard US Total Market, holds: "Almost the whole US share market.", fee_pct: null}
+  - {ticker: VEU.AX, role: core, name: Vanguard World ex-US, holds: "Companies in developed and emerging countries outside the US.", fee_pct: null}
+  - {ticker: DHHF.AX, role: core, name: Betashares All Growth, holds: "Australian and overseas shares already mixed in one fund.", fee_pct: 0.19, fee_source: Betashares}
+  - {ticker: VDHG.AX, role: core, name: Vanguard High Growth, holds: "One fund that is mostly shares with a small amount of bonds.", fee_pct: null}
+  - {ticker: VGE.AX, role: narrow, name: Vanguard Emerging Markets, holds: "Companies in developing economies such as China, India and Taiwan.", fee_pct: null}
+  - {ticker: NDQ.AX, role: narrow, name: Betashares Nasdaq 100, holds: "100 large Nasdaq-listed companies, heavy in technology.", fee_pct: 0.48, fee_source: Betashares}
+  - {ticker: ASIA.AX, role: narrow, name: Betashares Asia Tech Tigers, holds: "50 Asian technology and online retail companies, including TSMC.", fee_pct: 0.67, fee_source: Betashares}
+  - {ticker: VAP.AX, role: narrow, name: Vanguard Australian Property, holds: "Australian listed property trusts.", fee_pct: null}
+  - {ticker: VAF.AX, role: cushion, name: Vanguard Australian Bonds, holds: "Loans to governments and companies. Usually falls less than shares and grows less.", fee_pct: null}
+
+links:
+  Vanguard: https://www.vanguard.com.au/personal/invest-with-us/etf
+  Betashares: https://www.betashares.com.au/fund/
+  iShares: https://www.blackrock.com/au/products/investment-funds

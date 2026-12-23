@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 
 from src import llm  # noqa: E402
 from src.db import deactivate_etf, ensure_db, get_setting, set_setting, setup, upsert_etf  # noqa: E402
+from src.discover import load_funds, load_scan, public_facts, save_scan, scan  # noqa: E402
 from src.env import load_env  # noqa: E402
 from src.fetch_news import run_fetch_news  # noqa: E402
 from src.fetch_prices import run_fetch_prices  # noqa: E402
@@ -256,6 +257,106 @@ def page_etfs() -> None:
     st.caption(DISCLAIMER)
 
 
+FIT_MEANING = {
+    "In your plan": "You already have a target share for this.",
+    "Adds some variety": "Its ups and downs differ from your plan, so it may spread your risk.",
+    "Similar to your plan": "It moves almost the same as what you have, so it adds little. Compare fees instead.",
+    "Higher-risk extra": "One theme, region or sector. If you want it, keep it small (about 10% or less).",
+    "Cushion": "Bonds. Useful if big falls worry you or you may need the money sooner.",
+    "Not compared": "Not enough shared history to compare with your plan.",
+}
+
+
+def fee_text(row: dict) -> str:
+    return "check provider" if row["fee_pct"] is None else f"{row['fee_pct']:.2f}%"
+
+
+def page_discover() -> None:
+    st.title("Discover")
+    st.write("Look through more ETFs. This helps you compare them; it cannot tell which will earn the most.")
+    conn = ensure_db()
+    targets = load_portfolio(conn)["targets"]
+    if st.button("Scan funds now", type="primary", icon=":material/search:"):
+        with st.spinner("Downloading prices for each fund..."):
+            fresh = scan(targets)
+        if fresh["funds"]:
+            save_scan(conn, fresh)
+        else:
+            st.error("Nothing could be downloaded. Check your internet connection and try again.")
+    result = load_scan(conn)
+    if not result:
+        st.info("Press **Scan funds now**. It takes under a minute.")
+        return
+    scanned = datetime.fromisoformat(result["scanned_at"]).astimezone(SYDNEY)
+    st.caption(f"Scanned {scanned:%d %b %Y %H:%M} Sydney time. 'Similar' and 'variety' use your plan at that time. News is not included.")
+    for problem in result["problems"]:
+        st.warning(md(f"Could not scan {problem}"))
+
+    with st.expander("How to choose, in order", expanded=True):
+        st.markdown(
+            "1. **What it holds.** Does it give you something you don't already have?\n"
+            "2. **Worst fall.** Could you keep investing through a fall like that?\n"
+            "3. **Yearly fee.** Lower leaves more for you, every year.\n"
+            "4. **Price signal, last.** It only says cheap or stretched against its own past. A big fall can mean a bargain or a real problem."
+        )
+
+    funds = result["funds"]
+    st.dataframe(
+        pd.DataFrame([{
+            "Ticker": f["ticker"], "Name": f["name"], "Fit": f["fit"], "Price signal": VERDICT_LABELS[f["verdict"]],
+            "Below past-year high %": None if f["drawdown_12m"] is None else abs(f["drawdown_12m"]),
+            "Worst fall %": abs(f["worst_fall"]), "Yearly fee": fee_text(f),
+            "Past yearly return %": f["yearly_return"], "Years of history": f["years"],
+            "Moves with your plan": f["similarity"], "Closest to": f.get("closest_to"),
+        } for f in funds]),
+        hide_index=True,
+        column_config={name: st.column_config.Column(help=TERMS[name.removesuffix(" %")]) for name in (
+            "Ticker", "Fit", "Price signal", "Below past-year high %", "Worst fall %", "Yearly fee",
+            "Past yearly return %", "Years of history", "Moves with your plan", "Closest to")},
+        alt="Scanned ETFs with fit, price signal, falls, fees and past returns",
+    )
+    st.caption("Past returns do not predict future ones, and funds with different lengths of history are not comparable. Click a column to sort.")
+
+    ticker = st.selectbox("Look closer at", [f["ticker"] for f in funds], format_func=lambda t: f"{t} — {next(f['name'] for f in funds if f['ticker'] == t)}")
+    f = next(f for f in funds if f["ticker"] == ticker)
+    with st.container(border=True):
+        st.subheader(f["name"])
+        st.badge(VERDICT_LABELS[f["verdict"]], color=BADGE[f["verdict"]])
+        st.markdown(md(f"**What it holds:** {f['holds']}"))
+        st.markdown(md(f"**Fit: {f['fit']}.** {FIT_MEANING[f['fit']]}"))
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Price", money(f["price"]), help=TERMS["Price"])
+        c2.metric("Worst fall", f"{abs(f['worst_fall']):.0f}%", help=TERMS["Worst fall"])
+        c3.metric("Yearly fee", fee_text(f), help=TERMS["Yearly fee"])
+        if f["fee_pct"] is not None:
+            yearly = f["fee_pct"] * 100
+            st.caption(md(f"On A$10,000 the fee is about A${yearly:,.0f} a year. Source: {f['fee_source']}."))
+        st.markdown(md(f"**Why this price signal:** {f['why']}"))
+        for name, link in load_funds()["links"].items():
+            if f["name"].startswith(name):
+                st.link_button(f"Check details at {name}", link)
+
+        watched = {r["ticker"] for r in conn.execute("SELECT ticker FROM etf WHERE active=1").fetchall()}
+        if ticker in watched:
+            st.caption("Already on your watched list. Set its target share in Settings.")
+        elif st.button(f"Watch {ticker}", icon=":material/add:"):
+            upsert_etf(conn, ticker=ticker, name=f["name"], market="ASX", currency="AUD",
+                       etf_type="narrow" if f["role"] == "narrow" else "broad")
+            st.success("Added. Press Update data, then give it a target share in Settings if you want to buy it.")
+
+        st.caption("The AI receives only this fund's public facts. It can be wrong.")
+        if st.button("Explain this fund with AI", icon=":material/smart_toy:"):
+            try:
+                with st.spinner("Asking the AI..."):
+                    st.session_state[f"about_{ticker}"] = llm.complete(
+                        "Explain this fund to a beginner: what it holds, its main risks, and what the numbers mean.", public_facts(f))
+            except llm.LLMUnavailable as e:
+                st.info(str(e), icon=":material/key:")
+        if f"about_{ticker}" in st.session_state:
+            st.markdown(md(st.session_state[f"about_{ticker}"]))
+    st.caption(DISCLAIMER)
+
+
 def page_holdings() -> None:
     st.title("My holdings")
     st.write("What you have bought, as recorded here. The app is not connected to your broker.")
@@ -448,6 +549,7 @@ def main() -> None:
     pages = st.navigation([
         st.Page(page_month, title="This month", icon=":material/calendar_month:", default=True),
         st.Page(page_etfs, title="ETFs", icon=":material/monitoring:"),
+        st.Page(page_discover, title="Discover", icon=":material/search:"),
         st.Page(page_holdings, title="My holdings", icon=":material/account_balance_wallet:"),
         st.Page(page_news, title="News", icon=":material/newspaper:"),
         st.Page(page_history, title="History", icon=":material/history:"),
