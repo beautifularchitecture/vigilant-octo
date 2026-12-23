@@ -5,6 +5,7 @@ Read this first. This repo is currently a planning/spec-only workspace (no appli
 ## Where to look (source of truth)
 
 - `docs/status.md` — what is done, verified commands/results, and the next phase (resume here).
+- `docs/setup-guide.md` — local setup + Telegram setup/testing steps.
 - `docs/intent.md` — product purpose, scope, principles, open questions.
 - `docs/tech-stack.md` — chosen tools/libs and constraints (Python 3.11+, free data only).
 - `docs/data-model.md.md` — SQLite schema, config files, data flow, retention rules.
@@ -33,6 +34,7 @@ Note: some doc filenames use a double `.md.md` suffix (see list above); use the 
 - Phase 5 backtest (writes `docs/backtest-report.md`): `uv run python -m src.backtest`
 - Phase 6 dashboard: `uv run streamlit run src/dashboard.py`
 - Phase 7 scheduler (idempotent, per market): `uv run python -m src.scheduler --market ASX|US`
+- Phase 8 Telegram notify (env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`): `uv run python -m src.notify --test|--check-verdicts|--flush-held`
 - Run tests: `uv run pytest -q`
 
 ## Hard rules (from docs; do not drift)

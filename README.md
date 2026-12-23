@@ -14,6 +14,7 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 - Phase 5 (backtest): replay + plain-monthly comparison report at `docs/backtest-report.md` (threshold tuning decision pending owner review).
 - Phase 6 (dashboard): Streamlit Home + ETF Detail (charts/RSI/reason/target).
 - Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> verdict`) per market with per-step job_run logging/failure handling.
+- Phase 8 (Telegram alerts): verdict-change notifications with dedupe + Sydney quiet-hours hold/flush; test message command.
 
 ## Setup
 
@@ -54,6 +55,11 @@ uv run streamlit run src/dashboard.py
 uv run python -m src.scheduler --market US
 uv run python -m src.scheduler --market ASX
 # or both: uv run python -m src.scheduler
+
+# Phase 8: Telegram notifications (requires TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
+uv run python -m src.notify --test
+uv run python -m src.notify --check-verdicts
+uv run python -m src.notify --flush-held
 ```
 
 Phase 0 expected: prints a hello message and confirms `config/thresholds.yaml` and `config/watchlist.yaml` loaded.
@@ -74,6 +80,8 @@ Secrets (e.g. Telegram token) must come from environment variables, not files in
 
 ## Docs
 
+- `docs/setup-guide.md`
+- `docs/status.md`
 - `docs/intent.md`
 - `docs/tech-stack.md`
 - `docs/data-model.md.md`

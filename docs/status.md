@@ -4,8 +4,8 @@ Living record of what is implemented and what comes next. Update this when a pha
 
 ## Current state
 
-- **Current phase:** Phase 7 complete. **Next:** Phase 8 (Telegram alerts) per `docs/build-plan.md.md` (backtest tuning decision still pending owner review).
-- Repo now includes DB, price fetch, indicators, verdict engine (no news), backtest report, Streamlit dashboard, and a daily scheduler.
+- **Current phase:** Phase 8 complete. **Next:** Phase 9 (news and sentiment) per `docs/build-plan.md.md` (backtest tuning decision still pending owner review).
+- Repo now includes DB, price fetch, indicators, verdict engine (no news), backtest report, Streamlit dashboard, scheduler, and Telegram notification module.
 - Date of this update: 2026-12-23.
 
 ## Completed phases
@@ -57,11 +57,16 @@ Living record of what is implemented and what comes next. Update this when a pha
   - `15 17 * * 1-5 cd /path/to/repo && uv run python -m src.scheduler --market US`
 - Done-check (simulated 2 unattended runs): ran `uv run python -m src.scheduler --market US` twice; both succeeded, rows idempotent (inserted 0), job_run entries recorded for both runs (fetch_prices+compute+compute per run).
 
+### Phase 8 — Telegram alerts (done)
+- `src/notify.py`: Telegram send via Bot API (`requests`), secrets from env only (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). Verdict-change trigger checks latest vs previous verdict per ETF; dedupe via `notification_log` (same state key not resent). Quiet hours (Sydney, default 22:00–07:00) hold messages as `held_for_quiet_hours`; `--flush-held` sends when outside quiet hours. `--test` sends a test message.
+- Done-check: tests confirm verdict change sends exactly one message and quiet hours hold then flush (`tests/test_notify.py`).
+- Note: other triggers from intent (target hit, event, fallback, data_problem) are not wired yet; verdict-change is implemented/tested.
+
 ## How to run / verify
 
 ```bash
 uv sync
-uv run pytest -q                  # full test suite (59 passed at Phase 7)
+uv run pytest -q                  # full test suite (62 passed at Phase 8)
 uv run python main.py             # Phase 0 smoke
 uv run python -m src.db           # Phase 1 DB setup/seed (idempotent)
 uv run python -m src.fetch_prices # Phase 2 fetch (network, idempotent) [--market ASX|US]
@@ -70,6 +75,10 @@ uv run python -m src.verdict      # Phase 4 verdicts (idempotent) [--market ASX|
 uv run python -m src.backtest     # Phase 5 backtest -> docs/backtest-report.md (network for 2008 proxy)
 uv run streamlit run src/dashboard.py  # Phase 6 dashboard
 uv run python -m src.scheduler --market ASX|US  # Phase 7 daily pipeline
+# Phase 8 notify (needs TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
+uv run python -m src.notify --test
+uv run python -m src.notify --check-verdicts
+uv run python -m src.notify --flush-held
 ```
 
 ## Key implementation choices / gotchas
@@ -83,8 +92,8 @@ uv run python -m src.scheduler --market ASX|US  # Phase 7 daily pipeline
 ## Next steps (resume here)
 
 1. **Review backtest / threshold tuning (owner decision)**: `docs/backtest-report.md` shows lower avg cost but lower total value vs plain monthly buying (cash drag). If you want to tune `config/thresholds.yaml`, re-run `uv run python -m src.backtest`.
-2. **Phase 8 — Telegram alerts** (`docs/build-plan.md.md`): bot setup, send function, triggers, duplicate protection, quiet hours, test message. Read: `docs/notifications-intent.md`.
-3. Then Phase 9 news/sentiment, Phase 10 polish, Phase 11 hosting.
+2. **Phase 9 — News and sentiment** (`docs/build-plan.md.md`): RSS fetching, sentiment scoring, event flags, signal D, news panel and News screen. Read: `docs/tech-stack.md` section 3, `docs/verdict-logic.md.md` sections 3 and 6.
+3. Then Phase 10 polish, Phase 11 hosting.
 
 ## Open decisions (see docs)
 
