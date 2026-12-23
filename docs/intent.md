@@ -20,7 +20,7 @@ Tools and data sources: see tech-stack.md, sections 2 and 3.
 The app produces these things.
 
 1. Target entry price per ETF: the level where I would be happy to buy.
-2. Verdict per ETF: invest now, invest half, or wait, with a confidence percentage.
+2. Verdict per ETF: invest now, invest a little (small amount / partial buy), or wait, with a confidence percentage.
 3. Plain "why" explanation for every verdict: why this status was chosen (including why wait / why invest half / why invest now), which signals drove it, and what would change the verdict.
 4. Optional allocation suggestion (when I enter an amount to invest): a simple split/ratio across watched ETFs based on a chosen long-term risk profile and each ETF's role (for example broad vs narrow). It shows suggested amounts as a decision aid only, not financial advice.
 
@@ -82,10 +82,20 @@ Full list: see tech-stack.md, section 11.
 ## 11. Intent additions (2026-12-23 07:40:07 UTC)
 
 - **Explain status clearly:** every status must explain why it was chosen, including why wait / why invest half / why invest now.
-- **Explain "invest half":** show why half (not full now, not wait completely). Evaluate a transparent invest-percentage recommendation (0–100%) optimised for best 5–10 year outcome, backed by backtest evidence and clear risk constraints (decision aid, not financial advice).
+- **Explain "invest half" (label: "Invest a little"):** means invest only a small amount (partial buy), not full now and not wait completely. Show why this small amount was suggested. Keep logic/meaning the same (no major change); only wording is clearer. Evaluate a transparent invest-percentage recommendation (0–100%) optimised for best 5–10 year outcome, backed by backtest evidence and clear risk constraints (decision aid, not financial advice).
 - **Long-term with downside-risk warning:** intention remains long-term (5–10 years), but if there is meaningful risk or a known reason price is likely to go down, surface a clear risk warning. Define whether this is a warning or a "reduce risk/sell" status, with explicit triggers and wording that does not become trading advice or place trades.
 
-## 12. Related documents
+## 12. Intent additions (2026-12-23 08:02:49 UTC)
+
+- **Optional LLM/agent layer (deepagents):** add an optional agent-assisted layer with a model-provider abstraction. Start with OpenRouter free models configured via environment variables; keep providers swappable later.
+- **Use for explanations and news/risk context:** use the LLM/agent to improve plain-language “why this status” explanations, news/risk summarization, and sentiment context.
+- **Deterministic baseline remains:** the existing rule-based signals/verdict stay the baseline. LLM output is advisory only, must show uncertainty/limits, and must not be treated as a price prediction or financial advice. Keep fallback to the non-LLM path when unavailable.
+
+## 13. Intent additions (2026-12-23 08:03:29 UTC)
+
+- **Appearance mode:** support `System` (default), `Light`, and `Dark` view modes. Keep calm styling and readable contrast in both modes (verdict colors/text remain clear).
+
+## 14. Related documents
 
 - tech-stack.md: tools, libraries and data sources.
 - verdict-logic.md: scoring rules, thresholds and target price.

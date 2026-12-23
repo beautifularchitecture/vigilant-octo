@@ -91,3 +91,31 @@ def test_quiet_hours_window() -> None:
     assert is_quiet_hours(datetime(2026, 12, 22, 6, 59, tzinfo=SYDNEY)) is True
     assert is_quiet_hours(datetime(2026, 12, 22, 7, 0, tzinfo=SYDNEY)) is False
     assert is_quiet_hours(datetime(2026, 12, 22, 12, 0, tzinfo=SYDNEY)) is False
+
+
+def test_target_hit_sends_once(monkeypatch, tmp_path: Path) -> None:
+    import src.notify as notify
+
+    db_path = _setup_db(tmp_path)
+    conn = get_connection(db_path)
+    try:
+        etf_id = conn.execute("SELECT id FROM etf WHERE ticker='VOO'").fetchone()["id"]
+        # make latest verdict have target >= price and matching price row
+        conn.execute("UPDATE verdict SET target_price=700.0 WHERE etf_id=? AND date='2026-12-21'", (etf_id,))
+        conn.execute(
+            "INSERT INTO price_daily (etf_id,date,open,high,low,close,adj_close,volume,source,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (etf_id, "2026-12-21", 640, 650, 630, 640, 640.0, 100, "yfinance", "2026-12-21T00:00:00+00:00"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    sent: list[str] = []
+    monkeypatch.setattr(notify, "send_telegram_message", lambda text: sent.append(text))
+    morning = datetime(2026, 12, 22, 9, 0, tzinfo=SYDNEY)
+
+    r1 = notify.notify_target_hit(db_path=db_path, now_sydney=morning, send=True)
+    r2 = notify.notify_target_hit(db_path=db_path, now_sydney=morning, send=True)
+    assert len([r for r in r1 if r["status"] == "sent"]) == 1
+    assert all(r["status"] == "duplicate" for r in r2)
+    assert len(sent) == 1

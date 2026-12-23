@@ -13,6 +13,7 @@ from src.db import get_connection, utc_now_iso
 from src.fetch_news import run_fetch_news
 from src.fetch_prices import run_fetch_prices
 from src.indicators import run_indicators
+from src.notify import run_notify_checks, flush_held_notifications
 from src.verdict import run_verdicts
 
 
@@ -88,6 +89,22 @@ def run_daily_pipeline(market: str | None = None, db_path=None) -> list[dict[str
     results.append(_run_logged_step(
         label="compute_verdicts", job="compute", market=market,
         fn=lambda: run_verdicts(market=market, db_path=db_path), db_path=db_path,
+    ))
+
+    # Notify (best-effort; skip if Telegram not configured)
+    def notify_step():
+        try:
+            flushed = flush_held_notifications(db_path=db_path)
+        except Exception:
+            flushed = 0
+        try:
+            return {"flushed": flushed, "checks": run_notify_checks(db_path=db_path)}
+        except Exception as e:
+            # Missing env vars or Telegram error should not fail the whole pipeline.
+            return {"flushed": flushed, "skipped": str(e)}
+    results.append(_run_logged_step(
+        label="notify", job="notify", market=market,
+        fn=notify_step, db_path=db_path,
     ))
     return results
 
