@@ -21,7 +21,8 @@ The app produces these things.
 
 1. Target entry price per ETF: the level where I would be happy to buy.
 2. Verdict per ETF: invest now, invest half, or wait, with a confidence percentage.
-3. Optional allocation suggestion (when I enter an amount to invest): a simple split/ratio across watched ETFs based on a chosen long-term risk profile and each ETF's role (for example broad vs narrow). It shows suggested amounts as a decision aid only, not financial advice.
+3. Plain "why" explanation for every verdict: why this status (and why not the others in plain terms), which signals drove it, and what would change the verdict.
+4. Optional allocation suggestion (when I enter an amount to invest): a simple split/ratio across watched ETFs based on a chosen long-term risk profile and each ETF's role (for example broad vs narrow). It shows suggested amounts as a decision aid only, not financial advice.
 
 How the price and verdict are calculated: see tech-stack.md, section 4. The allocation suggestion uses simple, transparent rules (see section 4 and open questions).
 
@@ -31,6 +32,7 @@ How the price and verdict are calculated: see tech-stack.md, section 4. The allo
 - Keep signals few and simple: trend (200-day average), drawdown from the high, and an overheated gauge. Skip short-term trading charts.
 - Waiting can backfire. If no dip comes within 30 days, the regular monthly buy goes ahead.
 - Allocation suggestions stay simple and transparent: based on long-term growth/risk preference and ETF role/diversification, not on predictions. No leverage, no short-term trading.
+- Explanations must be plain and specific: show why the status was chosen (including why wait / why invest half / why not full amount now) and the main tradeoff.
 - Decision aid, not financial advice. I make the final call.
 
 ## 5. How news is used
@@ -75,6 +77,8 @@ Full list: see tech-stack.md, section 11.
 - Which ETFs go on the first watchlist?
 - Fixed monthly amount, or varied by verdict?
 - How should allocation be suggested (simple risk profiles like conservative/balanced/growth, and how should broad vs narrow ETFs be weighted)?
+- Why "invest half" vs a percentage? Should the app suggest an invest percentage (e.g. 0-100%) optimised for best 5–10 year outcome instead of three tiers? If so, what objective/risk constraints and what backtest proves it is better (must remain simple and not financial advice)?
+- Should the app ever show a "sell / reduce risk" warning/status when there is major downside risk or a known negative event? Current scope is long-term buy/hold (no plan to sell, not a trading tool). If added, define exact triggers, wording (warning vs sell), and how it avoids becoming trading advice.
 - Local only, or hosted later?
 
 ## 11. Related documents

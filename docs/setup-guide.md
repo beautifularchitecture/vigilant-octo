@@ -136,3 +136,59 @@ Run after each market close (adjust for DST/holidays). Example cron:
 - The app never places trades or connects to a brokerage.
 - Free data sources only.
 - Secrets stay in environment variables.
+
+## 9) Hosting (Phase 11, optional)
+
+Goal: run the daily job without your laptop being on.
+
+### Recommended free option
+
+- **Oracle Cloud Always Free VM** (Linux) or any always-on Linux machine/Raspberry Pi.
+  - Runs `cron` + `uv` + the SQLite DB on disk (persistent).
+  - Free and suitable for this app's small workload.
+- **Not recommended for the scheduler:** Streamlit Community Cloud can host a dashboard, but it does not provide reliable persistent SQLite storage or a cron for this pipeline. Use it only if you accept that data may reset and scheduling is external.
+
+### Deploy steps (Linux VM)
+
+```bash
+# on the VM
+git clone <your-repo-url>
+cd vigilant-octo
+uv sync
+cp .env.example .env
+# edit .env with TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID (do not commit)
+uv run python -m src.db
+uv run python -m src.fetch_prices
+uv run python -m src.indicators
+uv run python -m src.fetch_news
+uv run python -m src.verdict
+```
+
+### Cron (daily, after market close)
+
+Use absolute paths on the VM. Load env vars safely from `.env` (or set in crontab environment).
+
+```cron
+# ASX (adjust for AEDT/AEST/holidays)
+15 17 * * 1-5 cd /path/to/vigilant-octo && set -a; source .env; set +a && uv run python -m src.scheduler --market ASX >> /path/to/vigilant-octo/data/cron.log 2>&1
+
+# US
+15 17 * * 1-5 cd /path/to/vigilant-octo && set -a; source .env; set +a && uv run python -m src.scheduler --market US >> /path/to/vigilant-octo/data/cron.log 2>&1
+
+# Weekly backup (Sunday)
+0 3 * * 0 cd /path/to/vigilant-octo && uv run python -m src.backup >> /path/to/vigilant-octo/data/cron.log 2>&1
+```
+
+### Secrets (move safely)
+
+- Keep `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in environment variables or a local `.env` on the host.
+- Never commit `.env`, never store secrets in YAML config, code, logs, or the SQLite DB.
+- Rotate the bot token in BotFather if exposed.
+
+### Backup
+
+```bash
+uv run python -m src.backup
+```
+
+Creates a dated copy in `data/backups/` using SQLite's online backup API. The DB can also be rebuilt from price history, but backups are still recommended.

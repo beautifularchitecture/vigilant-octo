@@ -13,8 +13,10 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 - Phase 4 (verdict engine, no news): score/verdict/confidence/target/reason from signals A–C (config thresholds), saved to `verdict` (idempotent).
 - Phase 5 (backtest): replay + plain-monthly comparison report at `docs/backtest-report.md` (threshold tuning decision pending owner review).
 - Phase 6 (dashboard): Streamlit Home + ETF Detail (charts/RSI/reason/target).
-- Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> verdict`) per market with per-step job_run logging/failure handling.
+- Phase 7 (scheduler): daily pipeline runner (`fetch -> indicators -> news -> verdict`) per market with per-step job_run logging/failure handling.
 - Phase 8 (Telegram alerts): verdict-change notifications with dedupe + Sydney quiet-hours hold/flush; test message command.
+- Phase 9 (news/sentiment): RSS news fetch + VADER sentiment + event flags; Signal D nudges score (max +/-10); News screen/panel in dashboard.
+- Phase 10 (polish): first-run setup wizard, History/Settings screens, refresh/empty/error states; fresh install can be set up end-to-end from the UI.
 
 ## Setup
 
@@ -41,7 +43,10 @@ uv run python -m src.fetch_prices
 uv run python -m src.indicators
 # optional: --market ASX|US
 
-# Phase 4: compute/store latest verdicts (no news; idempotent)
+# Phase 9: fetch RSS news + sentiment (idempotent)
+uv run python -m src.fetch_news
+
+# Phase 4/9: compute/store latest verdicts (includes news signal D when news exists)
 uv run python -m src.verdict
 # optional: --market ASX|US
 
@@ -60,6 +65,9 @@ uv run python -m src.scheduler --market ASX
 uv run python -m src.notify --test
 uv run python -m src.notify --check-verdicts
 uv run python -m src.notify --flush-held
+
+# Phase 11: backup DB (dated copy)
+uv run python -m src.backup
 ```
 
 Phase 0 expected: prints a hello message and confirms `config/thresholds.yaml` and `config/watchlist.yaml` loaded.
@@ -73,8 +81,9 @@ uv run pytest -q
 
 ## Config
 
-- `config/watchlist.yaml` — ETFs to track (seeds the DB in a later phase).
+- `config/watchlist.yaml` — ETFs to track (seeds the DB).
 - `config/thresholds.yaml` — all scoring/decision thresholds (never hard-code thresholds).
+- `config/news_feeds.yaml` — RSS feeds for news/sentiment (free sources only).
 
 Secrets (e.g. Telegram token) must come from environment variables, not files in the repo.
 

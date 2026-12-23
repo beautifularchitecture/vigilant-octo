@@ -197,6 +197,58 @@ def setup(db_path: Path = DEFAULT_DB_PATH, watchlist_path: Path = WATCHLIST_PATH
         conn.close()
 
 
+def ensure_db(db_path: Path = DEFAULT_DB_PATH) -> sqlite3.Connection:
+    conn = get_connection(db_path)
+    init_db(conn)
+    return conn
+
+
+def get_setting(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return str(row["value"]) if row else default
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    now = utc_now_iso()
+    conn.execute(
+        """
+        INSERT INTO settings (key, value, created_at) VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value
+        """,
+        (key, value, now),
+    )
+    conn.commit()
+
+
+def upsert_etf(conn: sqlite3.Connection, *, ticker: str, name: str, market: str, currency: str, etf_type: str) -> None:
+    now = utc_now_iso()
+    conn.execute(
+        """
+        INSERT INTO etf (ticker, name, market, currency, etf_type, active, notify, created_at)
+        VALUES (?, ?, ?, ?, ?, 1, 1, ?)
+        ON CONFLICT(ticker) DO UPDATE SET
+            name=excluded.name, market=excluded.market, currency=excluded.currency,
+            etf_type=excluded.etf_type, active=1
+        """,
+        (ticker.strip().upper(), name.strip(), market, currency, etf_type, now),
+    )
+    conn.commit()
+
+
+def deactivate_etf(conn: sqlite3.Connection, ticker: str, *, delete_history: bool = False) -> None:
+    row = conn.execute("SELECT id FROM etf WHERE ticker = ?", (ticker.strip().upper(),)).fetchone()
+    if not row:
+        return
+    etf_id = int(row["id"])
+    if delete_history:
+        for table in ("notification_log", "verdict", "indicator_daily", "price_daily"):
+            conn.execute(f"DELETE FROM {table} WHERE etf_id = ?", (etf_id,))
+        conn.execute("DELETE FROM etf WHERE id = ?", (etf_id,))
+    else:
+        conn.execute("UPDATE etf SET active=0 WHERE id=?", (etf_id,))
+    conn.commit()
+
+
 def main() -> None:
     result = setup()
     print(f"Database ready: {result['db_path']}")

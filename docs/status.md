@@ -4,8 +4,8 @@ Living record of what is implemented and what comes next. Update this when a pha
 
 ## Current state
 
-- **Current phase:** Phase 8 complete. **Next:** Phase 9 (news and sentiment) per `docs/build-plan.md.md` (backtest tuning decision still pending owner review).
-- Repo now includes DB, price fetch, indicators, verdict engine (no news), backtest report, Streamlit dashboard, scheduler, and Telegram notification module.
+- **Current phase:** Phase 11 prepared (hosting artifacts in repo). **Deployment still required for done-check.** (Backtest tuning decision still pending owner review.)
+- Repo now includes DB, price fetch, indicators, verdict engine (with news signal D), backtest report, Streamlit dashboard (setup/history/settings), scheduler, Telegram notifications, RSS news/sentiment, and backup/hosting docs.
 - Date of this update: 2026-12-23.
 
 ## Completed phases
@@ -62,23 +62,45 @@ Living record of what is implemented and what comes next. Update this when a pha
 - Done-check: tests confirm verdict change sends exactly one message and quiet hours hold then flush (`tests/test_notify.py`).
 - Note: other triggers from intent (target hit, event, fallback, data_problem) are not wired yet; verdict-change is implemented/tested.
 
+### Phase 9 — News and sentiment (done)
+- `config/news_feeds.yaml` + `src/fetch_news.py`: RSS fetch via `feedparser`, VADER sentiment per headline, keyword topic/event-flag rules, stored in `news_item` (idempotent by URL). `job_run` logged.
+- `src/verdict.py`: Signal D now uses recent (7-day) news for the ETF market/both. Broad negative event + drawdown >= 8% gives +10; euphoria (positive sentiment + RSI>70) gives -10; narrow ETF gets no positive boost; adjustment clamped to +/-10. When news table has data but no recent relevant news, confidence gets the missing-news penalty per spec; when no news has ever been fetched, no penalty (news module inactive).
+- `src/scheduler.py`: pipeline order now `fetch_prices -> compute_indicators -> fetch_news -> compute_verdicts`.
+- Dashboard: News screen and ETF detail news panel show recent headlines/sentiment/flags.
+- Done-check: `tests/test_news.py` proves fake crash/major-negative event + 8% drop raises a broad ETF score by exactly 10 (and <=10 cap); no boost for narrow ETF; no drop => no boost. Also feed storage idempotent. Full suite passes.
+- Real smoke: `uv run python -m src.fetch_news` inserted 46 items (status ok).
+
+### Phase 10 — Polish (done)
+- `src/dashboard.py`: first-time setup wizard (quick picks/custom ETF, monthly amount/fallback/risk profile, Telegram test-with-session-only credentials, load-history pipeline button). Home/Detail empty+error states, stale-data tag, Refresh button, History screen (table + verdict-vs-price chart), Settings screen (watchlist add/remove with confirm, preferences, reopen setup). Secrets are never stored in DB.
+- `src/db.py`: small helpers (`ensure_db`, settings get/set, upsert/deactivate ETF) used by UI.
+- Done-check (end-to-end fresh install, no code edits): fresh temp DB + UI-equivalent setup path (`upsert_etf` + settings + `run_fetch_prices/run_indicators/run_verdicts`) produced a stored verdict for VOO (`invest_half`, 90%). `uv run pytest -q` => 71 passed (plus 2 third-party vaderSentiment DeprecationWarnings).
+
+### Phase 11 — Hosting (prepared, deployment needed)
+- `src/backup.py`: dated SQLite backup using SQLite online backup API (`uv run python -m src.backup`). Test: `tests/test_backup.py`.
+- `docs/setup-guide.md`: hosting recommendation (Oracle Always Free / any always-on Linux VM), cron examples (ASX/US + weekly backup), secret-handling rules.
+- Secrets remain env-only (`.env` example provided; `.env` gitignored; OpenCode permission denies reading `.env`).
+- Done-check NOT fully verifiable here: “daily job runs without your laptop being on” requires deploying to an always-on host and confirming cron runs.
+
 ## How to run / verify
 
 ```bash
 uv sync
-uv run pytest -q                  # full test suite (62 passed at Phase 8)
+uv run pytest -q                  # full test suite (72 passed at Phase 11 prep)
 uv run python main.py             # Phase 0 smoke
 uv run python -m src.db           # Phase 1 DB setup/seed (idempotent)
 uv run python -m src.fetch_prices # Phase 2 fetch (network, idempotent) [--market ASX|US]
 uv run python -m src.indicators   # Phase 3 indicators (idempotent) [--market ASX|US]
-uv run python -m src.verdict      # Phase 4 verdicts (idempotent) [--market ASX|US]
+uv run python -m src.fetch_news   # Phase 9 RSS news+sentiment (idempotent)
+uv run python -m src.verdict      # Phase 4/9 verdicts incl. news signal D (idempotent) [--market ASX|US]
 uv run python -m src.backtest     # Phase 5 backtest -> docs/backtest-report.md (network for 2008 proxy)
-uv run streamlit run src/dashboard.py  # Phase 6 dashboard
-uv run python -m src.scheduler --market ASX|US  # Phase 7 daily pipeline
+uv run streamlit run src/dashboard.py  # Phase 6/9 dashboard
+uv run python -m src.scheduler --market ASX|US  # Phase 7/9 daily pipeline
 # Phase 8 notify (needs TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
 uv run python -m src.notify --test
 uv run python -m src.notify --check-verdicts
 uv run python -m src.notify --flush-held
+# Phase 11 backup
+uv run python -m src.backup
 ```
 
 ## Key implementation choices / gotchas
@@ -92,8 +114,8 @@ uv run python -m src.notify --flush-held
 ## Next steps (resume here)
 
 1. **Review backtest / threshold tuning (owner decision)**: `docs/backtest-report.md` shows lower avg cost but lower total value vs plain monthly buying (cash drag). If you want to tune `config/thresholds.yaml`, re-run `uv run python -m src.backtest`.
-2. **Phase 9 — News and sentiment** (`docs/build-plan.md.md`): RSS fetching, sentiment scoring, event flags, signal D, news panel and News screen. Read: `docs/tech-stack.md` section 3, `docs/verdict-logic.md.md` sections 3 and 6.
-3. Then Phase 10 polish, Phase 11 hosting.
+2. **Phase 11 — Hosting (optional)** (`docs/build-plan.md.md`): choose a free option, move secrets safely, weekly DB backup. Read: `docs/tech-stack.md` section 9, `docs/data-model.md.md` section 8.
+3. If desired, wire remaining Telegram triggers (target hit/event/fallback/data_problem) and add a Telegram send from scheduler.
 
 ## Open decisions (see docs)
 

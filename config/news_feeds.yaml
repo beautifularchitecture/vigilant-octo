@@ -1,0 +1,18 @@
+# RSS feeds for Phase 9 news/sentiment. Free sources only.
+# topic_market: US | ASX | both (which ETFs the feed is relevant to)
+feeds:
+  - name: Reuters Business
+    url: https://feeds.reuters.com/reuters/businessNews
+    market: US
+  - name: Reuters World
+    url: https://feeds.reuters.com/Reuters/worldNews
+    market: both
+  - name: ABC News Business
+    url: https://www.abc.net.au/news/feed/2942460/rss.xml
+    market: ASX
+  - name: RBA
+    url: https://www.rba.gov.au/rss/rss-cb-media-releases.xml
+    market: ASX
+  - name: Federal Reserve
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+    market: US

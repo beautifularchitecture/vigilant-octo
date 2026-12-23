@@ -19,6 +19,7 @@ def _seed(db_path: Path) -> None:
 
 def test_scheduler_runs_steps_in_order_and_logs_job_runs(monkeypatch, tmp_path: Path) -> None:
     import src.fetch_prices as fp
+    import src.scheduler as sch
 
     db_path = tmp_path / "test.db"
     _seed(db_path)
@@ -32,15 +33,16 @@ def test_scheduler_runs_steps_in_order_and_logs_job_runs(monkeypatch, tmp_path: 
         ]), "yfinance"
 
     monkeypatch.setattr(fp, "fetch_for_etf", fake_fetch)
+    monkeypatch.setattr(sch, "run_fetch_news", lambda **kwargs: {"inserted": 0, "feeds": 0, "errors": [], "status": "ok"})
 
     results = run_daily_pipeline(market="US", db_path=db_path)
-    assert [r["status"] for r in results] == ["ok", "ok", "ok"]
-    assert [r["step"] for r in results] == ["fetch_prices", "compute_indicators", "compute_verdicts"]
+    assert [r["status"] for r in results] == ["ok", "ok", "ok", "ok"]
+    assert [r["step"] for r in results] == ["fetch_prices", "compute_indicators", "fetch_news", "compute_verdicts"]
 
     conn = get_connection(db_path)
     try:
         jobs = conn.execute("SELECT job, market, status FROM job_run ORDER BY id").fetchall()
-        # fetch_prices logs one row internally; scheduler logs compute twice
+        # fetch_prices logs one row internally; scheduler logs compute/fetch_news steps as shown
         assert [(j["job"], j["market"], j["status"]) for j in jobs] == [
             ("fetch_prices", "US", "ok"),
             ("compute", "US", "ok"),
@@ -60,9 +62,10 @@ def test_scheduler_handles_step_failure(monkeypatch, tmp_path: Path) -> None:
     _seed(db_path)
 
     monkeypatch.setattr(sch, "run_fetch_prices", lambda **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(sch, "run_fetch_news", lambda **kwargs: {"inserted": 0, "feeds": 0, "errors": [], "status": "ok"})
     # indicators/verdict will also fail because no prices; but we only assert failure is captured
     results = sch.run_daily_pipeline(market="US", db_path=db_path)
     assert results[0]["status"] == "failed"
     assert "boom" in results[0]["error"]
     # later steps still ran (and may fail gracefully) - no crash
-    assert len(results) == 3
+    assert len(results) == 4

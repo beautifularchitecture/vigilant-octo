@@ -1,7 +1,6 @@
-"""Phase 7 scheduler: run daily pipeline steps in order for a market.
+"""Phase 7+9 scheduler: run daily pipeline steps in order for a market.
 
-Order (data-model.md section 7): fetch_prices -> compute(indicators) -> compute(verdicts).
-(fetch_news/notify are added in later phases.)
+Order (data-model.md section 7): fetch_prices -> compute(indicators) -> fetch_news -> compute(verdicts).
 Each step logs a job_run row. Failures are handled per step (no whole-run crash).
 """
 
@@ -11,6 +10,7 @@ import argparse
 from typing import Any, Callable
 
 from src.db import get_connection, utc_now_iso
+from src.fetch_news import run_fetch_news
 from src.fetch_prices import run_fetch_prices
 from src.indicators import run_indicators
 from src.verdict import run_verdicts
@@ -55,7 +55,7 @@ def _run_logged_step(*, label: str, job: str, market: str | None, fn: Callable[[
 
 
 def run_daily_pipeline(market: str | None = None, db_path=None) -> list[dict[str, Any]]:
-    """Run pipeline for one market. fetch_prices logs its own job_run rows (per market) internally."""
+    """Run pipeline for one market. fetch_prices/fetch_news log their own job_run rows internally."""
     results: list[dict[str, Any]] = []
     started = utc_now_iso()
     try:
@@ -72,6 +72,19 @@ def run_daily_pipeline(market: str | None = None, db_path=None) -> list[dict[str
         label="compute_indicators", job="compute", market=market,
         fn=lambda: run_indicators(market=market, db_path=db_path), db_path=db_path,
     ))
+
+    # fetch_news (logs its own job_run). market-agnostic but run per pipeline invocation.
+    started_news = utc_now_iso()
+    try:
+        news_result = run_fetch_news(db_path=db_path)
+        print(f"[ok] fetch_news market={market}")
+        results.append({"step": "fetch_news", "job": "fetch_news", "market": market, "status": "ok", "error": None, "result": news_result})
+    except Exception as e:  # noqa: BLE001
+        err = str(e)
+        _log_job_run(job="fetch_news", market=market, started_at=started_news, status="failed", error=err, db_path=db_path)
+        print(f"[failed] fetch_news market={market}: {err}")
+        results.append({"step": "fetch_news", "job": "fetch_news", "market": market, "status": "failed", "error": err, "result": None})
+
     results.append(_run_logged_step(
         label="compute_verdicts", job="compute", market=market,
         fn=lambda: run_verdicts(market=market, db_path=db_path), db_path=db_path,
@@ -80,7 +93,7 @@ def run_daily_pipeline(market: str | None = None, db_path=None) -> list[dict[str
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run daily ETF pipeline (Phase 7 scheduler).")
+    parser = argparse.ArgumentParser(description="Run daily ETF pipeline (Phase 7+9 scheduler).")
     parser.add_argument("--market", choices=["ASX", "US"], help="Run for one market only (default: ASX then US)")
     args = parser.parse_args()
 

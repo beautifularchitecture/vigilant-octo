@@ -1,13 +1,14 @@
-"""Verdict engine (Phase 4, no news): score, verdict, confidence, target price, reason.
+"""Verdict engine (Phase 4+9): score, verdict, confidence, target price, reason.
 
 Reads thresholds from config/thresholds.yaml. Saves one verdict row per ETF per day.
+Signal D uses recent news (VADER sentiment + event flags) when news data exists.
 """
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -91,8 +92,66 @@ def signal_c(rsi_14: float, t: dict[str, Any]) -> SignalResult:
     return SignalResult("C", int(cfg["low_points"]), "positive", f"RSI is {rsi:.1f} (low)")
 
 
-def signal_d_no_news() -> SignalResult:
-    return SignalResult("D", 0, "neutral", "No news signal (phase 4)")
+@dataclass(frozen=True)
+class NewsSignalInput:
+    sentiment_avg: float | None
+    has_major_negative_event: bool
+    news_count: int
+
+
+def _load_news_signal_input(conn, *, market: str, as_of_date: str) -> NewsSignalInput:
+    """Load last-7-day news relevant to market or 'both'."""
+    as_of = datetime.strptime(as_of_date, "%Y-%m-%d").date()
+    since = (as_of - timedelta(days=7)).isoformat()
+    rows = conn.execute(
+        """
+        SELECT sentiment, event_flag
+        FROM news_item
+        WHERE date(published_at) >= date(?)
+          AND (market = ? OR market = 'both')
+        """,
+        (since, market),
+    ).fetchall()
+    if not rows:
+        return NewsSignalInput(sentiment_avg=None, has_major_negative_event=False, news_count=0)
+    sentiments = [float(r["sentiment"]) for r in rows if r["sentiment"] is not None]
+    avg = sum(sentiments) / len(sentiments) if sentiments else None
+    negative_flags = {"rate_decision", "war", "crash", "political_shock"}
+    has_neg = any((r["event_flag"] in negative_flags) for r in rows)
+    return NewsSignalInput(sentiment_avg=avg, has_major_negative_event=has_neg, news_count=len(rows))
+
+
+def signal_d(*, etf_type: str, drawdown_12m: float, rsi_14: float, news: NewsSignalInput | None, t: dict[str, Any]) -> SignalResult:
+    cfg = t["signals"]["news"]
+    max_abs = int(cfg["max_abs_points"])
+    if news is None or news.news_count == 0:
+        return SignalResult("D", 0, "neutral", "No recent news signal")
+
+    points = 0
+    reasons: list[str] = []
+    # Broad ETF, major negative event flagged, and drawdown at least 8%: plus 10
+    dd_mag = abs(drawdown_12m)
+    if etf_type == "broad" and news.has_major_negative_event and dd_mag >= float(cfg["broad_negative_drawdown_min_pct"]):
+        points += int(cfg["broad_negative_points"])
+        reasons.append("major negative event with price drawdown")
+
+    # Euphoria (very positive sentiment and RSI above 70): minus 10
+    avg = news.sentiment_avg
+    if avg is not None and avg >= 0.25 and rsi_14 > float(cfg["euphoria_rsi_min"]):
+        points += int(cfg["euphoria_points"])  # negative
+        reasons.append("very positive news sentiment with elevated RSI")
+
+    # Narrow ETF: no positive news boost.
+    if etf_type == "narrow" and points > 0:
+        points = 0
+        reasons = []
+
+    points = clamp(points, -max_abs, max_abs)
+    if points == 0:
+        return SignalResult("D", 0, "neutral", "News signal neutral")
+    direction = "positive" if points > 0 else "negative"
+    reason = "News: " + ("; ".join(reasons) if reasons else "adjustment")
+    return SignalResult("D", points, direction, reason)
 
 
 def compute_target_price(*, price: float, sma_200: float | None, high_12m: float | None, low_12m: float | None, t: dict[str, Any]) -> float:
@@ -138,7 +197,7 @@ def confidence_for(verdict: str, signals: list[SignalResult], *, stale_data: boo
     return conf
 
 
-def build_reason(signals: list[SignalResult], *, stale_data: bool, not_enough_data: bool) -> str:
+def build_reason(signals: list[SignalResult], *, stale_data: bool, not_enough_data: bool, news_missing: bool = False) -> str:
     if not_enough_data:
         return "Not enough price history yet (need at least 250 trading days)."
     # Pick two strongest by absolute points, break ties by A,B,C,D order
@@ -149,6 +208,8 @@ def build_reason(signals: list[SignalResult], *, stale_data: bool, not_enough_da
     reason = ". ".join(p.rstrip(".") for p in parts) + "."
     if stale_data:
         reason += " Data may be stale."
+    if news_missing:
+        reason += " News data is missing."
     return reason
 
 
@@ -186,13 +247,15 @@ def compute_verdict_for_row(
     history_days: int,
     stale_data: bool,
     t: dict[str, Any],
+    news: NewsSignalInput | None = None,
+    news_missing: bool = False,
 ) -> VerdictResult:
     min_days = int(t["data_quality"]["min_history_trading_days"])
     if history_days < min_days or sma_200 is None or pct_from_sma_200 is None or drawdown_12m is None or rsi_14 is None:
         return VerdictResult(
             etf_id=etf_id, ticker=ticker, date=date, score=0, verdict="not_enough_data",
             confidence=int(t["confidence"]["min"]), target_price=None,
-            reason=build_reason([], stale_data=stale_data, not_enough_data=True),
+            reason=build_reason([], stale_data=stale_data, not_enough_data=True, news_missing=False),
             signal_a=0, signal_b=0, signal_c=0, signal_d=0,
             stale_data=stale_data, not_enough_data=True,
         )
@@ -200,7 +263,7 @@ def compute_verdict_for_row(
     sa = signal_a(float(pct_from_sma_200), t)
     sb = signal_b(float(drawdown_12m), etf_type, t)
     sc = signal_c(float(rsi_14), t)
-    sd = signal_d_no_news()  # Phase 4: no news
+    sd = signal_d(etf_type=etf_type, drawdown_12m=float(drawdown_12m), rsi_14=float(rsi_14), news=news, t=t)
     signals = [sa, sb, sc, sd]
 
     raw_score = int(t["score"]["start"]) + sa.points + sb.points + sc.points + sd.points
@@ -222,8 +285,8 @@ def compute_verdict_for_row(
         verdict = "invest_now"
         # keep score as computed, but verdict forced by target-price rule
 
-    conf = confidence_for(verdict, signals, stale_data=stale_data, news_missing=False, t=t)
-    reason = build_reason(signals, stale_data=stale_data, not_enough_data=False)
+    conf = confidence_for(verdict, signals, stale_data=stale_data, news_missing=news_missing, t=t)
+    reason = build_reason(signals, stale_data=stale_data, not_enough_data=False, news_missing=news_missing)
 
     return VerdictResult(
         etf_id=etf_id, ticker=ticker, date=date, score=score, verdict=verdict,
@@ -243,7 +306,6 @@ def _is_stale(latest_price_date: str | None, t: dict[str, Any]) -> bool:
 
 def _apply_fallback(conn, etf_id: int, date: str, verdict: str, t: dict[str, Any]) -> str:
     """If wait/invest_half for 30 days, mark fallback by appending note to reason (no auto trade)."""
-    # This function only returns a note; actual message is for notify phase.
     days = int(t["fallback"]["days_waiting"])
     rows = conn.execute(
         """
@@ -260,74 +322,47 @@ def _apply_fallback(conn, etf_id: int, date: str, verdict: str, t: dict[str, Any
     return ""
 
 
-def _store_verdict(conn, v: VerdictResult) -> int:
-    now = utc_now_iso()
-    before = conn.total_changes
-    conn.execute(
-        """
-        INSERT OR IGNORE INTO verdict
-            (etf_id, date, score, verdict, confidence, target_price, reason,
-             signal_a, signal_b, signal_c, signal_d, stale_data, created_at)
-        VALUES
-            (:etf_id, :date, :score, :verdict, :confidence, :target_price, :reason,
-             :signal_a, :signal_b, :signal_c, :signal_d, :stale_data, :created_at)
-        """,
-        {
-            "etf_id": v.etf_id,
-            "date": v.date,
-            "score": v.score,
-            "verdict": v.verdict,
-            "confidence": v.confidence,
-            "target_price": v.target_price,
-            "reason": v.reason,
-            "signal_a": v.signal_a,
-            "signal_b": v.signal_b,
-            "signal_c": v.signal_c,
-            "signal_d": v.signal_d,
-            "stale_data": 1 if v.stale_data else 0,
-            "created_at": now,
-        },
-    )
-    conn.commit()
-    return conn.total_changes - before
-
-
-def run_verdicts(market: str | None = None, db_path: Path | None = None, thresholds_path: Path = THRESHOLDS_PATH) -> list[VerdictResult]:
+def run_verdicts(*, market: str | None = None, db_path: Path | None = None, thresholds_path: Path = THRESHOLDS_PATH) -> list[VerdictResult]:
     t = load_thresholds(thresholds_path)
     conn = get_connection() if db_path is None else get_connection(db_path)
     results: list[VerdictResult] = []
     try:
-        params: tuple[Any, ...] = ()
-        where = "WHERE active = 1"
+        params: list[Any] = []
+        where = "WHERE e.active = 1"
         if market:
-            where += " AND market = ?"
-            params = (market,)
+            where += " AND e.market = ?"
+            params.append(market)
         etfs = conn.execute(
-            f"SELECT id, ticker, market, etf_type FROM etf {where} ORDER BY market, ticker",
+            f"SELECT id, ticker, market, etf_type FROM etf e {where} ORDER BY ticker",
             params,
         ).fetchall()
+
+        # If news table has never been populated, don't penalize (news module not active yet).
+        news_table_has_rows = conn.execute("SELECT 1 FROM news_item LIMIT 1").fetchone() is not None
 
         for etf in etfs:
             etf_id = int(etf["id"])
             row = conn.execute(
                 """
-                SELECT p.date, p.adj_close, i.sma_200, i.pct_from_sma_200, i.high_12m, i.low_12m, i.drawdown_12m, i.rsi_14
+                SELECT p.date, p.adj_close, i.sma_200, i.pct_from_sma_200, i.high_12m, i.low_12m,
+                       i.drawdown_12m, i.rsi_14,
+                       (SELECT COUNT(*) FROM price_daily p2 WHERE p2.etf_id = p.etf_id) as history_days
                 FROM price_daily p
                 LEFT JOIN indicator_daily i ON i.etf_id = p.etf_id AND i.date = p.date
                 WHERE p.etf_id = ?
-                ORDER BY p.date DESC LIMIT 1
+                ORDER BY p.date DESC
+                LIMIT 1
                 """,
                 (etf_id,),
             ).fetchone()
             if row is None:
-                print(f"{etf['ticker']}: no price data, skipped")
+                print(f"{etf['ticker']}: no price data, skipping")
                 continue
 
-            history_days = conn.execute(
-                "SELECT COUNT(*) FROM price_daily WHERE etf_id = ?", (etf_id,)
-            ).fetchone()[0]
-            stale = _is_stale(row["date"], t)
+            news = _load_news_signal_input(conn, market=str(etf["market"]), as_of_date=row["date"]) if news_table_has_rows else None
+            news_missing = bool(news_table_has_rows and (news is None or news.news_count == 0))
 
+            stale = _is_stale(row["date"], t)
             v = compute_verdict_for_row(
                 etf_id=etf_id,
                 ticker=etf["ticker"],
@@ -340,32 +375,57 @@ def run_verdicts(market: str | None = None, db_path: Path | None = None, thresho
                 low_12m=None if row["low_12m"] is None else float(row["low_12m"]),
                 drawdown_12m=None if row["drawdown_12m"] is None else float(row["drawdown_12m"]),
                 rsi_14=None if row["rsi_14"] is None else float(row["rsi_14"]),
-                history_days=int(history_days),
+                history_days=int(row["history_days"] or 0),
                 stale_data=stale,
                 t=t,
+                news=news,
+                news_missing=news_missing,
             )
 
             fallback_note = _apply_fallback(conn, etf_id, v.date, v.verdict, t)
-            if fallback_note and not v.not_enough_data:
-                v = VerdictResult(**{**v.__dict__, "reason": v.reason + fallback_note})
+            reason = v.reason + fallback_note
 
-            inserted = _store_verdict(conn, v)
+            conn.execute(
+                """
+                INSERT INTO verdict (
+                    etf_id, date, score, verdict, confidence, target_price, reason,
+                    signal_a, signal_b, signal_c, signal_d, stale_data, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(etf_id, date) DO UPDATE SET
+                    score=excluded.score,
+                    verdict=excluded.verdict,
+                    confidence=excluded.confidence,
+                    target_price=excluded.target_price,
+                    reason=excluded.reason,
+                    signal_a=excluded.signal_a,
+                    signal_b=excluded.signal_b,
+                    signal_c=excluded.signal_c,
+                    signal_d=excluded.signal_d,
+                    stale_data=excluded.stale_data
+                """,
+                (
+                    v.etf_id, v.date, v.score, v.verdict, v.confidence, v.target_price, reason,
+                    v.signal_a, v.signal_b, v.signal_c, v.signal_d, 1 if v.stale_data else 0,
+                    utc_now_iso(),
+                ),
+            )
+            conn.commit()
+            v.reason = reason
             results.append(v)
-            print(f"{v.ticker}: score={v.score} verdict={v.verdict} confidence={v.confidence}% target={v.target_price} inserted={inserted}")
+            print(f"{v.ticker}: score={v.score} verdict={v.verdict} confidence={v.confidence}% target={v.target_price} inserted=1")
         return results
     finally:
         conn.close()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Compute and store latest verdicts for active ETFs.")
-    parser.add_argument("--market", choices=["ASX", "US"], help="Only this market (default: all active)")
+    parser = argparse.ArgumentParser(description="Compute verdicts (Phase 4, no news).")
+    parser.add_argument("--market", choices=["ASX", "US"], help="Limit to one market")
+    parser.add_argument("--db", type=Path, default=None, help="SQLite DB path")
+    parser.add_argument("--thresholds", type=Path, default=THRESHOLDS_PATH, help="Thresholds YAML path")
     args = parser.parse_args()
-    results = run_verdicts(market=args.market)
-    if not results:
-        print("No verdicts produced. Run setup, fetch, and indicators first.")
-        return
-    print(f"Done. ETFs={len(results)}")
+    results = run_verdicts(market=args.market, db_path=args.db, thresholds_path=args.thresholds)
+    print(f"Verdicts computed: {len(results)}")
 
 
 if __name__ == "__main__":

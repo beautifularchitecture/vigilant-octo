@@ -30,11 +30,13 @@ Note: some doc filenames use a double `.md.md` suffix (see list above); use the 
 - Phase 1 DB setup/seed (idempotent): `uv run python -m src.db`
 - Phase 2 price fetch (network; idempotent): `uv run python -m src.fetch_prices` (`--market ASX|US` optional)
 - Phase 3 indicators (idempotent): `uv run python -m src.indicators` (`--market ASX|US` optional)
-- Phase 4 verdicts, no news (idempotent): `uv run python -m src.verdict` (`--market ASX|US` optional)
+- Phase 9 news/sentiment (idempotent): `uv run python -m src.fetch_news`
+- Phase 4/9 verdicts (idempotent, includes news signal D when news exists): `uv run python -m src.verdict` (`--market ASX|US` optional)
 - Phase 5 backtest (writes `docs/backtest-report.md`): `uv run python -m src.backtest`
-- Phase 6 dashboard: `uv run streamlit run src/dashboard.py`
-- Phase 7 scheduler (idempotent, per market): `uv run python -m src.scheduler --market ASX|US`
+- Phase 6/9 dashboard: `uv run streamlit run src/dashboard.py`
+- Phase 7/9 scheduler (idempotent, per market): `uv run python -m src.scheduler --market ASX|US`
 - Phase 8 Telegram notify (env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`): `uv run python -m src.notify --test|--check-verdicts|--flush-held`
+- Phase 11 backup (dated SQLite copy): `uv run python -m src.backup`
 - Run tests: `uv run pytest -q`
 
 ## Hard rules (from docs; do not drift)
