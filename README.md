@@ -1,0 +1,54 @@
+# vigilant-octo
+
+Personal, single-user decision aid for long-term (5–10 year) ETF investing (ASX/US). It produces a target entry price, a verdict (`invest now` / `invest half` / `wait`), and a confidence level using free data only. **Decision aid, not financial advice. The app never places trades.**
+
+This repo is being built in phases. See `docs/build-plan.md.md` for the plan and `AGENTS.md` for agent working rules.
+
+## Status
+
+- Phase 0 (skeleton): runnable entrypoint + config loading.
+- Phase 1 (database): SQLite schema created + watchlist seeded.
+
+## Setup
+
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+```
+
+## Run
+
+```bash
+# Phase 0: skeleton smoke check
+uv run python main.py
+
+# Phase 1: create DB/tables and seed ETFs (idempotent)
+uv run python -m src.db
+```
+
+Phase 0 expected: prints a hello message and confirms `config/thresholds.yaml` and `config/watchlist.yaml` loaded.
+Phase 1 expected: creates `data/vigilant_octo.db`, prints the 8 tables, and seeds ETFs from `config/watchlist.yaml` (second run inserts 0).
+
+## Tests
+
+```bash
+uv run pytest -q
+```
+
+## Config
+
+- `config/watchlist.yaml` — ETFs to track (seeds the DB in a later phase).
+- `config/thresholds.yaml` — all scoring/decision thresholds (never hard-code thresholds).
+
+Secrets (e.g. Telegram token) must come from environment variables, not files in the repo.
+
+## Docs
+
+- `docs/intent.md`
+- `docs/tech-stack.md`
+- `docs/data-model.md.md`
+- `docs/verdict-logic.md.md`
+- `docs/ux-design.md`
+- `docs/notifications-intent.md`
+- `docs/build-plan.md.md`

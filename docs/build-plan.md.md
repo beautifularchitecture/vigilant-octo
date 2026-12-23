@@ -13,9 +13,9 @@ Build the app in small phases, one at a time. Each phase has a goal, tasks, and 
 ## Phase 0: Project skeleton
 
 - Goal: an empty project that runs.
-- Tasks: folder layout, virtual environment, requirements file, config folder with thresholds.yaml and watchlist.yaml, a README with run steps.
+- Tasks: folder layout, `uv` project setup (`pyproject.toml` + lockfile), config folder with thresholds.yaml and watchlist.yaml, a README with run steps.
 - Docs: tech-stack.md sections 1 and 5.
-- Done when: running the main script prints a hello message and loads both config files.
+- Done when: `uv run python main.py` prints a hello message and loads both config files.
 
 ## Phase 1: Database
 

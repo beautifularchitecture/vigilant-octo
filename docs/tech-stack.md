@@ -5,7 +5,7 @@ A personal tool for long-term (5 to 10 year) ETF investing across ASX and US mar
 ## 1. Language and runtime
 
 - Python 3.11 or newer for all backend logic.
-- Virtual environment (venv) with a requirements file.
+- Package/project management: `uv` (`pyproject.toml` + `uv.lock`); use `uv sync` to create the environment and `uv run ...` to run commands.
 
 ## 2. Market data (free)
 

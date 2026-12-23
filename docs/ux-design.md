@@ -16,6 +16,7 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 - One card per ETF (e.g. IVV.AX, VOO, VTI).
 - Each card shows: ticker, current price, verdict badge, confidence percentage, target entry price.
 - Cards sorted by verdict: invest now first, then half, then wait.
+- Optional "amount to invest" input: shows a suggested ratio/amount split across watched ETFs based on the selected risk profile (decision aid only, not advice).
 - Top bar: last updated time, market status for ASX and US.
 
 ### Screen 2: ETF Detail
@@ -44,6 +45,7 @@ Part of the project docs. Top-level purpose is in intent.md. Charts and interfac
 
 - Edit the watchlist.
 - Monthly investment amount and the 30-day fallback rule.
+- Allocation preference (simple long-term risk profile, e.g. conservative/balanced/growth) used to suggest a split when an amount is entered.
 - Notification choices: email or Telegram, only on verdict change.
 - Update schedule.
 

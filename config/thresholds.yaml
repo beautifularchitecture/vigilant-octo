@@ -1,0 +1,75 @@
+# All scoring/decision thresholds. Starting values from docs/verdict-logic.md.md.
+# Tune only with backtest evidence (see build-plan phase 5).
+
+score:
+  start: 50
+  min: 0
+  max: 100
+
+verdict:
+  invest_now_min: 65
+  invest_half_min: 40
+  # below invest_half_min => wait
+
+confidence:
+  min: 40
+  max: 90
+  stale_or_missing_news_penalty: 10
+
+signals:
+  # Signal A: distance from 200-day SMA (pct)
+  sma_200:
+    far_above_pct: 15        # > 15% above => -20
+    far_above_points: -20
+    above_pct: 5              # 5-15% above => -10
+    above_points: -10
+    near_pct: 5               # within 5% either side => 0
+    near_points: 0
+    below_pct: -5             # 5-15% below => +10 (i.e. < -5%)
+    below_points: 10
+    far_below_pct: -15        # > 15% below => +15
+    far_below_points: 15
+
+  # Signal B: drawdown from 12-month high (pct below high; positive number = drawdown)
+  drawdown_12m:
+    shallow_max_pct: 3        # < 3% => -10
+    shallow_points: -10
+    mild_max_pct: 8           # 3-8% => 0
+    mild_points: 0
+    moderate_max_pct: 15      # 8-15% => +10
+    moderate_points: 10
+    deep_max_pct: 25          # 15-25% => +20
+    deep_points: 20
+    very_deep_points_broad: 25  # > 25%, broad ETF
+    very_deep_points_narrow: 10 # > 25%, narrow ETF
+
+  # Signal C: RSI (14-day)
+  rsi_14:
+    overbought: 75            # > 75 => -15
+    overbought_points: -15
+    high: 65                  # 65-75 => -8
+    high_points: -8
+    neutral_low: 35           # 35-65 => 0
+    neutral_points: 0
+    low: 25                   # 25-35 => +8
+    low_points: 8
+    oversold_points: 12       # < 25 => +12
+
+  # Signal D: news adjustment (max impact +/-10)
+  news:
+    max_abs_points: 10
+    broad_negative_drawdown_min_pct: 8
+    broad_negative_points: 10
+    euphoria_rsi_min: 70
+    euphoria_points: -10
+
+target_price:
+  # candidates: 200DMA, 5% below 12m high, 10% below 12m high, 12m low
+  pullback_candidates_pct: [5, 10]
+
+fallback:
+  days_waiting: 30
+
+data_quality:
+  min_history_trading_days: 250
+  stale_after_days: 3

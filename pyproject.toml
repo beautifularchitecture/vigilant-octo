@@ -1,0 +1,13 @@
+[project]
+name = "vigilant-octo"
+version = "0.1.0"
+description = "Personal ETF investing decision aid (decision aid, not financial advice)"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0,<7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<9",
+]

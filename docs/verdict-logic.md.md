@@ -111,3 +111,4 @@ Start at 50. Add the points from each signal below. Clamp the final score to 0 t
 
 - Should thresholds differ for ASX and US ETFs?
 - Should the monthly amount scale with the verdict, or stay fixed?
+- For the optional allocation suggestion: what simple risk-profile weights should apply across broad vs narrow ETFs, and should the verdict/confidence adjust the suggested split? (Keep rules transparent; decision aid only.)

@@ -17,18 +17,20 @@ Tools and data sources: see tech-stack.md, sections 2 and 3.
 
 ## 3. Outputs
 
-The app produces two things per ETF.
+The app produces these things.
 
-1. Target entry price: the level where I would be happy to buy.
-2. Verdict: invest now, invest half, or wait, with a confidence percentage.
+1. Target entry price per ETF: the level where I would be happy to buy.
+2. Verdict per ETF: invest now, invest half, or wait, with a confidence percentage.
+3. Optional allocation suggestion (when I enter an amount to invest): a simple split/ratio across watched ETFs based on a chosen long-term risk profile and each ETF's role (for example broad vs narrow). It shows suggested amounts as a decision aid only, not financial advice.
 
-How the price and verdict are calculated: see tech-stack.md, section 4.
+How the price and verdict are calculated: see tech-stack.md, section 4. The allocation suggestion uses simple, transparent rules (see section 4 and open questions).
 
 ## 4. Guiding principles
 
 - Long horizon beats timing. I do not need to optimise every penny. Good confidence is enough.
 - Keep signals few and simple: trend (200-day average), drawdown from the high, and an overheated gauge. Skip short-term trading charts.
 - Waiting can backfire. If no dip comes within 30 days, the regular monthly buy goes ahead.
+- Allocation suggestions stay simple and transparent: based on long-term growth/risk preference and ETF role/diversification, not on predictions. No leverage, no short-term trading.
 - Decision aid, not financial advice. I make the final call.
 
 ## 5. How news is used
@@ -72,6 +74,7 @@ Full list: see tech-stack.md, section 11.
 
 - Which ETFs go on the first watchlist?
 - Fixed monthly amount, or varied by verdict?
+- How should allocation be suggested (simple risk profiles like conservative/balanced/growth, and how should broad vs narrow ETFs be weighted)?
 - Local only, or hosted later?
 
 ## 11. Related documents

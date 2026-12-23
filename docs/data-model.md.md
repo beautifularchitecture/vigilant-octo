@@ -90,7 +90,7 @@ Key and value pairs.
 
 - key: text, primary key.
 - value: text.
-- Examples: monthly\_amount, fallback\_days, quiet\_hours\_start, quiet\_hours\_end, digest\_mode, theme.
+- Examples: monthly\_amount, fallback\_days, risk\_profile (conservative/balanced/growth), quiet\_hours\_start, quiet\_hours\_end, digest\_mode, theme.
 
 ### job\_run
 
