@@ -98,3 +98,7 @@ Secrets (e.g. Telegram token) must come from environment variables, not files in
 - `docs/ux-design.md`
 - `docs/notifications-intent.md`
 - `docs/build-plan.md.md`
+
+## Daily use
+
+`uv run streamlit run src/dashboard.py`, then press **Update data**. "This month" suggests what to buy; record purchases there. Alerts and AI explanations are optional: see `docs/setup-guide.md` section 10.

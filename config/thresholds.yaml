@@ -62,6 +62,7 @@ signals:
     broad_negative_points: 10
     euphoria_rsi_min: 70
     euphoria_points: -10
+    euphoria_sentiment_min: 0.25  # average headline sentiment, -1 to 1
 
 target_price:
   # candidates: 200DMA, 5% below 12m high, 10% below 12m high, 12m low
@@ -69,6 +70,18 @@ target_price:
 
 fallback:
   days_waiting: 30
+
+# "Worth reviewing" warning. All three conditions must hold. It never means "sell".
+risk_warning:
+  below_sma_pct: 0          # price below its 200-day average
+  drawdown_min_pct: 15      # at least this far below the 12-month high
+  news_days: 7              # with war/crash/political news this recent
+
+notifications:
+  target_hit_cooldown_days: 14
+  event_cooldown_days: 7
+  data_problem_cooldown_days: 3
+  recent_days: 2            # ignore news and job failures older than this
 
 data_quality:
   min_history_trading_days: 250

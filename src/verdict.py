@@ -116,7 +116,8 @@ def _load_news_signal_input(conn, *, market: str, as_of_date: str) -> NewsSignal
         return NewsSignalInput(sentiment_avg=None, has_major_negative_event=False, news_count=0)
     sentiments = [float(r["sentiment"]) for r in rows if r["sentiment"] is not None]
     avg = sum(sentiments) / len(sentiments) if sentiments else None
-    negative_flags = {"rate_decision", "war", "crash", "political_shock"}
+    # A routine rate decision is not bad news by itself.
+    negative_flags = {"war", "crash", "political_shock"}
     has_neg = any((r["event_flag"] in negative_flags) for r in rows)
     return NewsSignalInput(sentiment_avg=avg, has_major_negative_event=has_neg, news_count=len(rows))
 
@@ -137,7 +138,7 @@ def signal_d(*, etf_type: str, drawdown_12m: float, rsi_14: float, news: NewsSig
 
     # Euphoria (very positive sentiment and RSI above 70): minus 10
     avg = news.sentiment_avg
-    if avg is not None and avg >= 0.25 and rsi_14 > float(cfg["euphoria_rsi_min"]):
+    if avg is not None and avg >= float(cfg["euphoria_sentiment_min"]) and rsi_14 > float(cfg["euphoria_rsi_min"]):
         points += int(cfg["euphoria_points"])  # negative
         reasons.append("very positive news sentiment with elevated RSI")
 
@@ -304,24 +305,6 @@ def _is_stale(latest_price_date: str | None, t: dict[str, Any]) -> bool:
     return (today - latest).days > int(t["data_quality"]["stale_after_days"])
 
 
-def _apply_fallback(conn, etf_id: int, date: str, verdict: str, t: dict[str, Any]) -> str:
-    """If wait/invest_half for 30 days, mark fallback by appending note to reason (no auto trade)."""
-    days = int(t["fallback"]["days_waiting"])
-    rows = conn.execute(
-        """
-        SELECT verdict FROM verdict
-        WHERE etf_id = ? AND date < ?
-        ORDER BY date DESC LIMIT ?
-        """,
-        (etf_id, date, days),
-    ).fetchall()
-    if len(rows) < days:
-        return ""
-    if all(r["verdict"] in ("wait", "invest_half") for r in rows):
-        return f" Fallback reminder: verdict has been wait/invest_half for {days} days; consider the regular monthly buy (no auto-trade)."
-    return ""
-
-
 def run_verdicts(*, market: str | None = None, db_path: Path | None = None, thresholds_path: Path = THRESHOLDS_PATH) -> list[VerdictResult]:
     t = load_thresholds(thresholds_path)
     conn = get_connection() if db_path is None else get_connection(db_path)
@@ -382,9 +365,6 @@ def run_verdicts(*, market: str | None = None, db_path: Path | None = None, thre
                 news_missing=news_missing,
             )
 
-            fallback_note = _apply_fallback(conn, etf_id, v.date, v.verdict, t)
-            reason = v.reason + fallback_note
-
             conn.execute(
                 """
                 INSERT INTO verdict (
@@ -404,13 +384,12 @@ def run_verdicts(*, market: str | None = None, db_path: Path | None = None, thre
                     stale_data=excluded.stale_data
                 """,
                 (
-                    v.etf_id, v.date, v.score, v.verdict, v.confidence, v.target_price, reason,
+                    v.etf_id, v.date, v.score, v.verdict, v.confidence, v.target_price, v.reason,
                     v.signal_a, v.signal_b, v.signal_c, v.signal_d, 1 if v.stale_data else 0,
                     utc_now_iso(),
                 ),
             )
             conn.commit()
-            v.reason = reason
             results.append(v)
             print(f"{v.ticker}: score={v.score} verdict={v.verdict} confidence={v.confidence}% target={v.target_price} inserted=1")
         return results

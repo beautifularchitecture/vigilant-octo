@@ -8,8 +8,9 @@ from __future__ import annotations
 import argparse
 import io
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -46,6 +47,19 @@ def _normalize_date(value: Any) -> str:
     if ts.tzinfo is not None:
         ts = ts.tz_convert("UTC")
     return ts.date().isoformat()
+
+
+MARKET_CLOSE = {"ASX": (ZoneInfo("Australia/Sydney"), time(16, 0)), "US": (ZoneInfo("America/New_York"), time(16, 0))}
+
+
+def drop_unfinished_bar(df: pd.DataFrame, market: str, now: datetime | None = None) -> pd.DataFrame:
+    """Remove today's row while the market's day is not finished, so a mid-day price is never stored."""
+    zone, close = MARKET_CLOSE[market]
+    local = (now or datetime.now(timezone.utc)).astimezone(zone)
+    # 30 minutes of slack for the closing auction and delayed free data.
+    finished = local >= datetime.combine(local.date(), close, zone) + timedelta(minutes=30)
+    today = local.date().isoformat()
+    return df[df["date"] < today] if not finished else df[df["date"] <= today]
 
 
 def fetch_yfinance(ticker: str, period: str = "10y") -> pd.DataFrame:
@@ -139,18 +153,25 @@ def _store_prices(conn, etf_id: int, df: pd.DataFrame) -> int:
         })
     if not rows:
         return 0
-    before = conn.total_changes
+    count = "SELECT COUNT(*) FROM price_daily WHERE etf_id = ?"
+    before = conn.execute(count, (etf_id,)).fetchone()[0]
+    # Adjusted closes are revised after dividends, so yfinance overwrites stored rows.
+    # Stooq has no adjusted close and only fills gaps.
     conn.executemany(
         """
-        INSERT OR IGNORE INTO price_daily
+        INSERT INTO price_daily
             (etf_id, date, open, high, low, close, adj_close, volume, source, created_at)
         VALUES
             (:etf_id, :date, :open, :high, :low, :close, :adj_close, :volume, :source, :created_at)
+        ON CONFLICT(etf_id, date) DO UPDATE SET
+            open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close,
+            adj_close=excluded.adj_close, volume=excluded.volume, source=excluded.source
+        WHERE excluded.source = 'yfinance'
         """,
         rows,
     )
     conn.commit()
-    return conn.total_changes - before
+    return conn.execute(count, (etf_id,)).fetchone()[0] - before
 
 
 def _log_job_run(conn, *, market: str | None, started_at: str, status: str, error: str | None) -> None:
@@ -220,6 +241,7 @@ def run_fetch_prices(market: str | None = None, period: str = "10y", db_path=Non
             etf_market = row["market"]
             try:
                 df, source = fetch_for_etf(ticker, period=period)
+                df = drop_unfinished_bar(df, etf_market)
                 inserted = _store_prices(conn, int(row["id"]), df)
                 results.append(FetchResult(
                     etf_id=int(row["id"]), ticker=ticker, market=etf_market,

@@ -6,11 +6,13 @@ Free sources only (RSS + VADER). Idempotent by URL unique constraint.
 from __future__ import annotations
 
 import argparse
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import feedparser
+import requests
 import yaml
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
@@ -25,18 +27,24 @@ _analyzer = SentimentIntensityAnalyzer()
 # Keyword rules (simple/transparent). Keep small and conservative.
 TOPIC_KEYWORDS: dict[str, list[str]] = {
     "war": ["war", "invasion", "conflict", "missile", "troops", "ceasefire", "military attack"],
-    "rates": ["interest rate", "rate hike", "rate cut", "central bank", "fomc", "rba", "fed ", "inflation", "cpi"],
+    "rates": ["interest rate", "rate hike", "rate cut", "central bank", "fomc", "rba", "fed", "inflation", "cpi"],
     "tariffs": ["tariff", "trade war", "sanction", "import duty", "export ban"],
     "oil": ["oil price", "crude", "opec", "brent", "wti"],
     "crash": ["market crash", "sell-off", "selloff", "plunge", "rout", "panic", "circuit breaker", "meltdown"],
 }
 
+# Event flags can raise alerts and change scores, so they use specific phrases, not single words.
 EVENT_FLAG_KEYWORDS: dict[str, list[str]] = {
-    "rate_decision": ["rate decision", "rate hike", "rate cut", "raises rates", "cuts rates", "holds rates", "fomc", "cash rate"],
-    "war": ["war", "invasion", "military attack", "missile strike"],
-    "crash": ["market crash", "circuit breaker", "panic selling", "market meltdown"],
-    "political_shock": ["coup", "assassination", "default", "shutdown", "impeach", "emergency election"],
+    "rate_decision": ["rate decision", "rate hike", "rate cut", "raises rates", "cuts rates", "holds rates", "fomc statement", "cash rate"],
+    "war": ["declares war", "invasion", "invades", "military attack", "military strike", "missile strike", "airstrike", "outbreak of war"],
+    "crash": ["market crash", "stock market crash", "circuit breaker", "panic selling", "market meltdown"],
+    "political_shock": ["coup", "assassination", "debt default", "sovereign default", "government shutdown", "impeachment", "snap election"],
 }
+
+
+def _matches(text: str, keywords: list[str]) -> bool:
+    """Whole-word match (allowing a plural 's'), so 'war' does not match 'award'."""
+    return any(re.search(rf"\b{re.escape(k)}s?\b", text, re.IGNORECASE) for k in keywords)
 
 
 def load_feeds(path: Path = DEFAULT_FEEDS_PATH) -> list[dict[str, Any]]:
@@ -49,17 +57,15 @@ def load_feeds(path: Path = DEFAULT_FEEDS_PATH) -> list[dict[str, Any]]:
 
 
 def classify_topic(text: str) -> str:
-    t = text.lower()
     for topic, keywords in TOPIC_KEYWORDS.items():
-        if any(k in t for k in keywords):
+        if _matches(text, keywords):
             return topic
     return "other"
 
 
 def detect_event_flag(text: str) -> str | None:
-    t = text.lower()
     for flag, keywords in EVENT_FLAG_KEYWORDS.items():
-        if any(k in t for k in keywords):
+        if _matches(text, keywords):
             return flag
     return None
 
@@ -83,7 +89,9 @@ def _parse_published(entry: Any) -> str:
 
 
 def fetch_feed(url: str) -> list[dict[str, Any]]:
-    parsed = feedparser.parse(url)
+    resp = requests.get(url, timeout=20, headers={"User-Agent": "vigilant-octo/0.1 (personal use)"})
+    resp.raise_for_status()
+    parsed = feedparser.parse(resp.content)
     items: list[dict[str, Any]] = []
     for entry in parsed.entries:
         title = (entry.get("title") or "").strip()
@@ -103,6 +111,7 @@ def run_fetch_news(*, db_path=None, feeds_path: Path = DEFAULT_FEEDS_PATH) -> di
     conn = get_connection() if db_path is None else get_connection(db_path)
     inserted = 0
     errors: list[str] = []
+    working = 0
     started = utc_now_iso()
     try:
         for feed in feeds:
@@ -116,6 +125,10 @@ def run_fetch_news(*, db_path=None, feeds_path: Path = DEFAULT_FEEDS_PATH) -> di
             except Exception as e:  # noqa: BLE001
                 errors.append(f"{name}: {e}")
                 continue
+            if not items:
+                errors.append(f"{name}: returned no items")
+                continue
+            working += 1
             for item in items:
                 text = item["title"]
                 topic = classify_topic(text)
@@ -134,7 +147,7 @@ def run_fetch_news(*, db_path=None, feeds_path: Path = DEFAULT_FEEDS_PATH) -> di
                 )
                 inserted += cur.rowcount
         conn.commit()
-        status = "ok" if not errors else ("partial" if inserted > 0 else "failed")
+        status = "ok" if not errors else ("partial" if working else "failed")
         error = "; ".join(errors)[:1000] if errors else None
         finished = utc_now_iso()
         conn.execute(

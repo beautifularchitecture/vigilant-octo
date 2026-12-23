@@ -4,6 +4,8 @@ Living record of what is implemented and what comes next. Update this when a pha
 
 ## Current state
 
+- **2026-12-24:** review fixes done; added monthly plan, purchase records, risk warning, plain-English dashboard and optional AI explanations. See "Review fixes and owner features" below.
+
 - **Current phase:** Phase 11 prepared (hosting artifacts in repo). **Deployment still required for done-check.** (Backtest tuning decision still pending owner review.)
 - Repo now includes DB, price fetch, indicators, verdict engine (with news signal D), backtest report, Streamlit dashboard (setup/history/settings), scheduler, Telegram notifications, RSS news/sentiment, and backup/hosting docs.
 - New intent additions (docs/intent.md 11-13) have been propagated into docs (UX/verdict/notifications/data-model/tech-stack/build-plan) as intent notes; implementation still needs spec decisions.
@@ -82,6 +84,12 @@ Living record of what is implemented and what comes next. Update this when a pha
 - Secrets remain env-only (`.env` example provided; `.env` gitignored; OpenCode permission denies reading `.env`).
 - Done-check NOT fully verifiable here: “daily job runs without your laptop being on” requires deploying to an always-on host and confirming cron runs.
 
+### Review fixes and owner features (2026-12-24)
+- Fixed: whole-word news matching, dead Reuters feeds replaced by CNBC, repeating alerts, dry-run recording messages, stale adjusted prices, unfinished-day prices, ignored settings, mixed-currency split.
+- Added: `src/planner.py`, `src/llm.py`, `src/glossary.py`, `src/env.py`, `config/portfolio.yaml`, new dashboard, VGS.AX.
+- Verified: `uv run pytest -q` => 87 passed; live fetch + pipeline + every dashboard page on a throwaway copy.
+- Not verified: a real AI reply and a real Telegram send (need the owner's keys); unattended scheduled runs.
+
 ## How to run / verify
 
 ```bash
@@ -109,20 +117,13 @@ uv run python -m src.backup
 - Thresholds live in `config/thresholds.yaml`; do not hard-code.
 - Indicator units: `pct_from_sma_200` and `drawdown_12m` are percentages; drawdown is negative when below high (e.g. `-10.0` = 10% below). 12-month window = 252 trading days.
 - Signal A/B/C boundary behavior is locked by `tests/test_verdict.py` (explicit edge cases).
-- News/sentiment (signal D) not implemented yet; confidence penalty for “news missing” not applied in Phase 4.
 - Data files (`data/*.db`) and secrets are gitignored; do not commit.
 
 ## Next steps (resume here)
 
-1. **Review backtest / threshold tuning (owner decision)**: `docs/backtest-report.md` shows lower avg cost but lower total value vs plain monthly buying (cash drag). If you want to tune `config/thresholds.yaml`, re-run `uv run python -m src.backtest`.
-2. **Phase 11 — Hosting (optional)** (`docs/build-plan.md.md`): choose a free option, move secrets safely, weekly DB backup. Read: `docs/tech-stack.md` section 10, `docs/data-model.md.md` section 8.
-3. **New intent spec decisions before implementation**:
-   - Intent 1 (undecided): keep 3-tier verdicts with "Invest a little" label and optional % label, or move to transparent 0–100% model (needs formula + 5–10y backtest objective/risk constraints).
-   - Intent 2B (direction chosen): define "reduce risk / consider selling" triggers/scope/wording and how it fits long-term strategy (no auto-trades).
-   - Intent 3B (direction chosen): define detailed "why this status" UI/reason structure.
-   - Intent 12: define deepagents/provider interface, OpenRouter env config, first LLM tasks, and fallback/eval rules.
-   - Intent 13: implement appearance mode (`System` default/Light/Dark) when picked up.
-4. **Optional enhancement**: tune remaining Telegram trigger rules/digest defaults as needed (triggers are wired in code; scheduler notify step is best-effort).
+1. Owner adds keys to `.env`, tests Telegram and AI explanations, and installs the daily schedule.
+2. Hosting (Phase 11) if alerts should work while the laptop is off.
+3. Later: single-company analysis (needs separate rules), company/fund costs and overlap view, tax summary.
 
 ## Open decisions (see docs)
 

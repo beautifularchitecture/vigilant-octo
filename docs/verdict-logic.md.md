@@ -86,8 +86,8 @@ Planned intent (not implemented): evaluate a transparent 0–100% invest recomme
 
 ## 8. Fallback rule
 
-- If the verdict has been wait or invest half for 30 days, the regular monthly buy goes ahead anyway.
-- The fallback sends a reminder, not an automatic purchase. The app never trades.
+- The monthly plan invests the full amount whatever the verdict.
+- If no purchase is recorded for the fallback period (default 30 days), one reminder is sent per period. The app never trades.
 
 ## 9. Reason text
 
@@ -121,3 +121,9 @@ Planned intent (not implemented): evaluate a transparent 0–100% invest recomme
 - Intent 2B (decided direction, details undecided): add a “reduce risk / consider selling” verdict/status. Define triggers (e.g. major negative event + trend break + drawdown), scope (broad vs narrow ETFs), wording/copy guardrails, and how it interacts with long-term hold strategy. No auto-trades; decision aid only.
 - Intent 3B (decided direction): show detailed reason behind the current status. Define exact UI structure (per-signal breakdown vs short tradeoff block) and wording.
 - Intent 12 (LLM/agent layer): define provider interface (deepagents), OpenRouter env/config, which tasks use LLM (explanation/news/risk summary/sentiment), and fallback/evaluation rules. Deterministic rule-based verdict remains baseline.
+
+## 13. Decisions (2026-12-24)
+
+- Routine rate decisions no longer count as a "major negative event".
+- Risk warning ("worth reviewing"): below the 200DMA, at least 15% under the 12-month high, and war/crash/political news in 7 days. Thresholds in `thresholds.yaml` under `risk_warning`.
+- Monthly plan: new money goes to the ETFs furthest below target share; the verdict tilts the split (`config/portfolio.yaml`). AUD ETFs only, so no FX conversion.

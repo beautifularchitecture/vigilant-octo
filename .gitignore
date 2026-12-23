@@ -18,3 +18,4 @@ data/backups/
 
 # OS/editor
 .DS_Store
+data/*.log

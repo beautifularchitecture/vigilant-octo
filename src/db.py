@@ -141,6 +141,27 @@ CREATE TABLE IF NOT EXISTS job_run (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS purchase (
+    id INTEGER PRIMARY KEY,
+    etf_id INTEGER NOT NULL REFERENCES etf(id),
+    date TEXT NOT NULL,
+    units REAL NOT NULL CHECK (units > 0),
+    price REAL NOT NULL CHECK (price > 0),
+    brokerage REAL NOT NULL DEFAULT 0 CHECK (brokerage >= 0),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS llm_note (
+    id INTEGER PRIMARY KEY,
+    etf_id INTEGER NOT NULL REFERENCES etf(id),
+    date TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    model TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (etf_id, date, kind)
+);
+
 CREATE INDEX IF NOT EXISTS idx_price_daily_etf_date ON price_daily (etf_id, date);
 CREATE INDEX IF NOT EXISTS idx_indicator_daily_etf_date ON indicator_daily (etf_id, date);
 CREATE INDEX IF NOT EXISTS idx_verdict_etf_date ON verdict (etf_id, date);
@@ -240,8 +261,10 @@ def deactivate_etf(conn: sqlite3.Connection, ticker: str, *, delete_history: boo
     if not row:
         return
     etf_id = int(row["id"])
-    if delete_history:
-        for table in ("notification_log", "verdict", "indicator_daily", "price_daily"):
+    # Purchase records are needed for tax, so an ETF with purchases is only deactivated.
+    bought = conn.execute("SELECT 1 FROM purchase WHERE etf_id = ? LIMIT 1", (etf_id,)).fetchone()
+    if delete_history and not bought:
+        for table in ("llm_note", "notification_log", "verdict", "indicator_daily", "price_daily"):
             conn.execute(f"DELETE FROM {table} WHERE etf_id = ?", (etf_id,))
         conn.execute("DELETE FROM etf WHERE id = ?", (etf_id,))
     else:

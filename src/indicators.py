@@ -85,18 +85,23 @@ def _store_indicators(conn, etf_id: int, df: pd.DataFrame) -> int:
         })
     if not rows:
         return 0
-    before = conn.total_changes
+    count = "SELECT COUNT(*) FROM indicator_daily WHERE etf_id = ?"
+    before = conn.execute(count, (etf_id,)).fetchone()[0]
     conn.executemany(
         """
-        INSERT OR IGNORE INTO indicator_daily
+        INSERT INTO indicator_daily
             (etf_id, date, sma_200, pct_from_sma_200, high_12m, low_12m, drawdown_12m, rsi_14, created_at)
         VALUES
             (:etf_id, :date, :sma_200, :pct_from_sma_200, :high_12m, :low_12m, :drawdown_12m, :rsi_14, :created_at)
+        ON CONFLICT(etf_id, date) DO UPDATE SET
+            sma_200=excluded.sma_200, pct_from_sma_200=excluded.pct_from_sma_200,
+            high_12m=excluded.high_12m, low_12m=excluded.low_12m,
+            drawdown_12m=excluded.drawdown_12m, rsi_14=excluded.rsi_14
         """,
         rows,
     )
     conn.commit()
-    return conn.total_changes - before
+    return conn.execute(count, (etf_id,)).fetchone()[0] - before
 
 
 def run_indicators(market: str | None = None, db_path=None) -> list[dict[str, Any]]:

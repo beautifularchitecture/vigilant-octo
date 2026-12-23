@@ -78,6 +78,12 @@ Full list: see tech-stack.md, section 11.
 - Fixed monthly amount, or varied by verdict?
 - How should allocation be suggested (simple risk profiles like conservative/balanced/growth, and how should broad vs narrow ETFs be weighted)?
 - Local only, or hosted later?
+- Owner context (2026-12-24): Australian tax resident; invests about A$1,000–5,000 a month, varying.
+- Decided (2026-12-24): CBA.AX removed from the default watchlist, as it is a single stock.
+- Undecided (2026-12-24): mostly ETFs, but the owner may consider individual stocks (e.g. TSMC, CBA). This conflicts with section 2 ("no single stocks"), which stays in force until stock-specific rules are defined. The ETF verdict rules must not be applied to stocks.
+- Decided (2026-12-24, owner delegated): the home screen is a monthly plan in A$ that invests the full amount and records purchases. Default mix VAS.AX 40 / VGS.AX 60, editable; IVV.AX, VOO, VTI are watch-only.
+- Decided (2026-12-24): AI layer uses LangChain with any OpenAI-compatible provider (OpenRouter `openrouter/free` by default), not deepagents. It explains only, and never receives holdings or amounts.
+- Decided (2026-12-24): the risk warning is "worth reviewing", never "sell". Invest-percentage (0-100%) is not built; the backtest gives no basis for it.
 
 ## 11. Intent additions (2026-12-23 07:40:07 UTC)
 

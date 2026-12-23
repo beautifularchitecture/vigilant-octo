@@ -1,67 +1,54 @@
 # AGENTS.md
 
-Read this first. This repo is currently a planning/spec-only workspace (no application code yet). Follow the build plan in phases; do not invent features or structure beyond what the docs specify.
+Personal ETF decision aid (ASX/US): Python, SQLite, Streamlit, Telegram. Build-plan phases 0–10 plus a monthly plan and optional AI explanations exist; Phase 11 (hosting) is not deployed.
 
-## Where to look (source of truth)
+## Source of truth
 
-- `docs/status.md` — what is done, verified commands/results, and the next phase (resume here).
-- `docs/setup-guide.md` — local setup + Telegram setup/testing steps.
-- `docs/intent.md` — product purpose, scope, principles, open questions.
-- `docs/tech-stack.md` — chosen tools/libs and constraints (Python 3.11+, free data only).
-- `docs/data-model.md.md` — SQLite schema, config files, data flow, retention rules.
-- `docs/verdict-logic.md.md` — scoring, thresholds, target price, edge cases, backtest expectations.
-- `docs/ux-design.md` — screens, tone, visual rules, states.
-- `docs/notifications-intent.md` — Telegram alert rules/limits.
-- `docs/build-plan.md.md` — phased work order and per-phase done-checks.
+- Resume from `docs/status.md`; update it when a phase completes. Phases and done-checks: `docs/build-plan.md.md`.
+- Specs in `docs/`: `intent.md`, `tech-stack.md`, `data-model.md.md`, `verdict-logic.md.md`, `ux-design.md`, `notifications-intent.md`, `setup-guide.md`. Some really end in `.md.md`.
+- Owner is an Australian investor and a beginner: explain every term on screen (`src/glossary.py`). The monthly plan always invests; signals only tilt it.
+- Not built: single-company analysis, 0–100% invest score, deepagents.
 
-Note: some doc filenames use a double `.md.md` suffix (see list above); use the real paths.
+## Working rules
 
-## How to work
+- Work on one phase/task at a time; write `pytest` tests with the code; then summarise and stop.
+- If docs are silent or disagree on intended behaviour, ask. Record decisions under the relevant doc's "Open questions".
 
-1. Find the current phase in `docs/build-plan.md.md` and work on that phase only.
-2. Read only the docs that phase names; ask before inventing anything not in the docs.
-3. Write code and `pytest` tests together; run tests and confirm the phase's done-check before calling it done.
-4. Summarise what changed and what is next, then stop.
+## Commands
 
-## Commands (uv; see `pyproject.toml`)
+- `uv sync`
+- All tests: `uv run pytest -q`. One test: `uv run pytest tests/test_verdict.py -q -k <name>`. No linter, type checker or CI is configured.
+- Modules run as `uv run python -m src.<name>`: `db`, `fetch_prices`, `indicators`, `fetch_news`, `verdict`, `scheduler`, `notify`, `backup`, `backtest`.
+- `fetch_prices`, `indicators`, `verdict`, `scheduler` accept `--market ASX|US`.
+- Dashboard: `uv run streamlit run src/dashboard.py`
+- `main.py` is only the Phase 0 config-loading smoke check; `src/scheduler.py` is the pipeline (prices → indicators → news → verdicts → notify).
 
-- Install/sync env: `uv sync`
-- Phase 0 smoke check: `uv run python main.py`
-- Phase 1 DB setup/seed (idempotent): `uv run python -m src.db`
-- Phase 2 price fetch (network; idempotent): `uv run python -m src.fetch_prices` (`--market ASX|US` optional)
-- Phase 3 indicators (idempotent): `uv run python -m src.indicators` (`--market ASX|US` optional)
-- Phase 9 news/sentiment (idempotent): `uv run python -m src.fetch_news`
-- Phase 4/9 verdicts (idempotent, includes news signal D when news exists): `uv run python -m src.verdict` (`--market ASX|US` optional)
-- Phase 5 backtest (writes `docs/backtest-report.md`): `uv run python -m src.backtest`
-- Phase 6/9 dashboard: `uv run streamlit run src/dashboard.py`
-- Phase 7/9 scheduler (idempotent, per market): `uv run python -m src.scheduler --market ASX|US`
-- Phase 8 Telegram notify (env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`): `uv run python -m src.notify --test|--check-verdicts|--flush-held`
-- Phase 11 backup (dated SQLite copy): `uv run python -m src.backup`
-- Run tests: `uv run pytest -q`
+## Side effects to avoid
 
-## Hard rules (from docs; do not drift)
+- Without `db_path`, functions use the real `data/vigilant_octo.db`. Tests must pass a `tmp_path` DB and monkeypatch network and Telegram calls (including the scheduler's news and notify steps).
+- The `scheduler`, `notify` and dashboard entry points load `.env`, so running them can send real Telegram messages and use the AI key. `notify --dry-run` sends and records nothing.
+- `backtest` needs network and overwrites the tracked `docs/backtest-report.md`.
 
-- Decision aid only; the app never places trades or connects to a brokerage.
-- Free data sources only. No paid APIs.
-- All scoring thresholds live in `config/thresholds.yaml` (never hard-coded). Watchlist seeds from `config/watchlist.yaml`.
-- Secrets (Telegram token, API keys) come from environment variables only; never commit to code/config/logs/DB.
-- Use adjusted closing prices. Keep each ETF in its own currency (no FX conversion).
-- Indicators stay few/simple: 200-day SMA, drawdown, RSI(14). No extra trading indicators.
-- Verdict text is calm/plain, no urgency wording; treat output as a decision aid, not financial advice.
+## Data gotchas
 
-## Layout
+- No migrations: schema is `CREATE TABLE IF NOT EXISTS` in `src/db.py`. Changing a column or `CHECK` list (verdict, job, trigger) does not affect existing DBs.
+- Prices, indicators and verdicts are upserted; Stooq never overwrites, and today's bar is dropped until the market closes.
+- `purchase` rows are the owner's tax records; never delete them in cleanup code.
+- `watchlist.yaml` only inserts new tickers; editing or removing an entry does not change existing DB rows.
+- Per-ETF fetch failures do not raise: the scheduler can print `[ok] fetch_prices` while `job_run` says `partial`/`failed`.
 
-- `config/` (`thresholds.yaml`, `watchlist.yaml`)
-- `src/` (small single-job modules: fetch, indicators, verdict, notify, dashboard; each runnable with tests) — created, code added by phase.
-- `tests/` (pytest, one file per module)
-- `docs/` (markdown specs listed above)
-- `data/` (SQLite + backups; not committed)
-- `pyproject.toml` + `uv.lock` (uv-managed deps/env)
+## Hard rules
 
-## Conventions / gotchas
+- Decision aid only: never place trades or connect to a brokerage. Verdict text stays calm and plain, with no urgency wording.
+- Free data sources only; no paid APIs.
+- Scoring thresholds belong in `config/thresholds.yaml`, not code.
+- Secrets come from env vars only; never in code, config, logs or DB. `opencode.jsonc` denies reading `.env`; do not work around it.
+- Use adjusted closes; keep each ETF in its own currency (no FX).
+- The AI layer (`src/llm.py`) only explains: it never changes numbers and never receives holdings or amounts.
+- Indicators stay at 200-day SMA, drawdown, RSI(14).
+- Dates are ISO `YYYY-MM-DD`; store times in UTC, show Sydney time.
+- Log daily steps to `job_run`; a failing step must not crash the whole run.
 
-- Python 3.11+ with type hints. Dates are ISO `YYYY-MM-DD`; times UTC in storage, Sydney time on screen.
-- Log each daily step to `job_run` (per data model). Handle failures quietly: retry, fall back to backup source, mark data stale, never crash the whole run.
-- Keep raw and computed data separate (see `docs/data-model.md.md`).
-- If a doc is silent or docs disagree, stop and ask (do not guess). Record decisions as a short note in the relevant doc's "Open questions" section.
-- `data/` and secrets must not be committed. If you add code/tooling, add a `.gitignore` that covers `data/`, venvs, and local secrets.
+## Tooling
+
+- The `developing-with-streamlit` skill under `.agents/` and `.claude/` is a symlink into `.venv/lib/python3.14/`; it is broken until `uv sync`, or if the venv uses another Python version.

@@ -74,3 +74,9 @@ Tell me on my phone when something changes that matters for my long-term ETF buy
 - Digest or single alerts as the default?
 - Should a failed daily run alert me immediately or wait for the morning?
 - If intent 2B is implemented, should “reduce risk / consider selling” alerts be on by default, and what cooldown/dedupe applies?
+
+## 11. Implemented limits (2026-12-24)
+
+- Target reached: at most once per ETF per 14 days. Major event: one message per event type per 7 days (not one per ETF). Data problem: once per job per 3 days.
+- Buy reminder: once per fallback period, only when no purchase is recorded.
+- Cooldowns are in `thresholds.yaml` under `notifications`. Messages never include holdings or amounts.

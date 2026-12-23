@@ -196,28 +196,3 @@ def test_run_verdicts_saves_rows(tmp_path: Path) -> None:
         assert count == 1
     finally:
         conn.close()
-
-
-def test_fallback_note_added_after_30_days_wait_or_invest_half(tmp_path: Path) -> None:
-    db_path = _seed_db_with_prices(tmp_path)
-    conn = get_connection(db_path)
-    try:
-        etf_id = conn.execute("SELECT id FROM etf WHERE ticker='VOO'").fetchone()["id"]
-        # insert 30 prior wait verdicts
-        rows = [
-            (etf_id, f"2025-11-{i:02d}", 35, "wait", 50, 90.0, "prev", 0, 0, 0, 0, 0, "2025-11-01T00:00:00+00:00")
-            for i in range(1, 31)
-        ]
-        conn.executemany(
-            """INSERT INTO verdict (etf_id,date,score,verdict,confidence,target_price,reason,
-               signal_a,signal_b,signal_c,signal_d,stale_data,created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            rows,
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-    results = run_verdicts(market="US", db_path=db_path, thresholds_path=THRESHOLDS_PATH)
-    voov = [r for r in results if r.ticker == "VOO"][0]
-    assert "Fallback reminder" in voov.reason

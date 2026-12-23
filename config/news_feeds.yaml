@@ -1,12 +1,12 @@
 # RSS feeds for Phase 9 news/sentiment. Free sources only.
 # topic_market: US | ASX | both (which ETFs the feed is relevant to)
 feeds:
-  - name: Reuters Business
-    url: https://feeds.reuters.com/reuters/businessNews
-    market: US
-  - name: Reuters World
-    url: https://feeds.reuters.com/Reuters/worldNews
+  - name: CNBC Top News
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
     market: both
+  - name: CNBC Economy
+    url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+    market: US
   - name: ABC News Business
     url: https://www.abc.net.au/news/feed/2942460/rss.xml
     market: ASX

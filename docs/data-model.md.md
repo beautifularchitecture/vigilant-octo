@@ -143,3 +143,10 @@ Future (intent 12): an optional LLM/agent explanation/sentiment step may run aft
 ## 9. Open questions
 
 - Do we store the user’s actual holdings and buy dates later? Not in version one.
+
+## Additions (2026-12-24)
+
+- `purchase`: id, etf_id, date, units, price, brokerage, created_at. Entered by the owner; kept even when an ETF is removed.
+- `llm_note`: id, etf_id, date, kind, text, model, created_at; unique (etf_id, date, kind). Cache of AI explanations.
+- `price_daily` and `indicator_daily` are upserted so revised adjusted closes are picked up (Stooq only fills gaps). An unfinished trading day is not stored.
+- Settings keys: monthly_amount, targets (JSON), brokerage_aud, fallback_days, notify_verdict_changes.

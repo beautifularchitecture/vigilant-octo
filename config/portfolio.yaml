@@ -1,0 +1,18 @@
+# Defaults for the monthly plan. Change them on the Settings screen or here.
+# This is a starting example, not personal financial advice.
+
+# Target share (percent) of the money in this plan. Only Australian-dollar ETFs can be used.
+targets:
+  VAS.AX: 40   # about 300 Australian companies
+  VGS.AX: 60   # large and mid-sized companies in developed countries outside Australia
+
+brokerage_aud: 10      # your broker's fee per order
+min_order_aud: 500     # don't suggest orders smaller than this
+max_orders: 2          # fewer orders means fewer fees
+
+# Price "temperature" only nudges which ETF gets more. It never stops the monthly investment.
+price_tilt:
+  invest_now: 1.2
+  invest_half: 1.0
+  wait: 0.8
+  not_enough_data: 1.0

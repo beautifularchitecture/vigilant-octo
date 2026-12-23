@@ -15,6 +15,8 @@ EXPECTED_TABLES = {
     "notification_log",
     "settings",
     "job_run",
+    "purchase",
+    "llm_note",
 }
 
 
@@ -62,9 +64,9 @@ def test_setup_runs_twice_without_errors_and_no_duplicate_etfs(tmp_path: Path) -
     try:
         rows = conn.execute("SELECT ticker, market, currency, etf_type FROM etf ORDER BY ticker").fetchall()
         assert [(r["ticker"], r["market"], r["currency"], r["etf_type"]) for r in rows] == [
-            ("CBA.AX", "ASX", "AUD", "narrow"),
             ("IVV.AX", "ASX", "AUD", "broad"),
             ("VAS.AX", "ASX", "AUD", "broad"),
+            ("VGS.AX", "ASX", "AUD", "broad"),
             ("VOO", "US", "USD", "broad"),
             ("VTI", "US", "USD", "broad"),
         ]

@@ -10,6 +10,7 @@ import argparse
 from typing import Any, Callable
 
 from src.db import get_connection, utc_now_iso
+from src.env import load_env
 from src.fetch_news import run_fetch_news
 from src.fetch_prices import run_fetch_prices
 from src.indicators import run_indicators
@@ -113,6 +114,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run daily ETF pipeline (Phase 7+9 scheduler).")
     parser.add_argument("--market", choices=["ASX", "US"], help="Run for one market only (default: ASX then US)")
     args = parser.parse_args()
+    load_env()
 
     markets = [args.market] if args.market else ["ASX", "US"]
     all_results: list[dict[str, Any]] = []

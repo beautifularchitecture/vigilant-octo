@@ -20,7 +20,7 @@ uv sync
 
 ## 2) Configure watchlist and thresholds
 
-- `config/watchlist.yaml` — ETFs to track (default: `IVV.AX`, `VOO`, `VTI`).
+- `config/watchlist.yaml` — ETFs to track (default: `IVV.AX`, `VAS.AX`, `VGS.AX`, `VOO`, `VTI`).
 - `config/thresholds.yaml` — all scoring/decision thresholds (do not hard-code thresholds in code).
 
 ## 3) Initialize the database
@@ -192,3 +192,15 @@ uv run python -m src.backup
 ```
 
 Creates a dated copy in `data/backups/` using SQLite's online backup API. The DB can also be rebuilt from price history, but backups are still recommended.
+
+## 10) Keys and daily schedule
+
+Copy `.env.example` to `.env` and fill in what you want: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `OPENROUTER_API_KEY` (from https://openrouter.ai/keys). The app loads `.env` itself. Restart the dashboard after editing it.
+
+Run once a day (and once more in the evening) with `crontab -e`:
+
+```cron
+0 8,18 * * * /path/to/repo/scripts/run_daily.sh
+```
+
+Any time of day is safe: an unfinished trading day is never stored. The computer must be on at those times.

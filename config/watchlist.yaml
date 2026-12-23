@@ -25,18 +25,18 @@ etfs:
     active: true
     notify: true
 
-  - ticker: VAS.AX
-    name: Vanguard Australian Shares Index ETF
+  - ticker: VGS.AX
+    name: Vanguard MSCI International Shares ETF
     market: ASX
     currency: AUD
     etf_type: broad
     active: true
     notify: true
 
-  - ticker: CBA.AX
-    name: Commonwealth Bank of Australia
+  - ticker: VAS.AX
+    name: Vanguard Australian Shares Index ETF
     market: ASX
     currency: AUD
-    etf_type: narrow
+    etf_type: broad
     active: true
     notify: true

@@ -95,7 +95,8 @@ def run_backtest_for_prices(
         baseline_shares += monthly_amount / price
         baseline_invested += monthly_amount
 
-        # strategy
+        # strategy: this month's money joins any cash saved earlier
+        strat_cash += monthly_amount
         amount = 0.0
         if v.verdict == "invest_now" or v.not_enough_data:
             amount = monthly_amount
@@ -122,9 +123,12 @@ def run_backtest_for_prices(
                 buys_skipped += 1
                 # do not update last_buy_action_index
 
+        # A full buy also spends the saved cash (no interest assumed while it waits).
+        if amount == monthly_amount:
+            amount = strat_cash
         strat_shares += amount / price
         strat_invested += amount
-        strat_cash += (monthly_amount - amount)  # uninvested cash tracked (no return assumed)
+        strat_cash -= amount
 
     last_price = float(merged["adj_close"].iloc[-1])
     baseline_value = baseline_shares * last_price
@@ -203,7 +207,7 @@ def build_report(results: list[BacktestResult], note_2008: str) -> str:
     lines.append("")
     lines.append("- Baseline: invest a fixed $1,000 on the first trading day of each month (plain monthly buying).")
     lines.append("- Strategy: on each monthly buy day use the verdict engine (signals A–C, thresholds from `config/thresholds.yaml`).")
-    lines.append("  - `invest_now` => invest $1,000")
+    lines.append("  - `invest_now` => invest $1,000 plus all cash saved earlier (a fallback buy does the same)")
     lines.append("  - `invest_half` => invest $500 (or $1,000 if fallback triggered)")
     lines.append("  - `wait` => invest $0 (or $1,000 if fallback triggered)")
     lines.append("  - fallback: if no buy action for >30 trading days, force a full $1,000 buy (matches 30-day fallback intent).")
