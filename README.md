@@ -8,6 +8,7 @@ This repo is being built in phases. See `docs/build-plan.md.md` for the plan and
 
 - Phase 0 (skeleton): runnable entrypoint + config loading.
 - Phase 1 (database): SQLite schema created + watchlist seeded.
+- Phase 2 (price fetching): yfinance fetch with Stooq fallback, adjusted prices stored, `job_run` logged (idempotent).
 
 ## Setup
 
@@ -25,6 +26,10 @@ uv run python main.py
 
 # Phase 1: create DB/tables and seed ETFs (idempotent)
 uv run python -m src.db
+
+# Phase 2: fetch 10y daily prices (yfinance, Stooq fallback; idempotent)
+uv run python -m src.fetch_prices
+# optional: --market ASX|US
 ```
 
 Phase 0 expected: prints a hello message and confirms `config/thresholds.yaml` and `config/watchlist.yaml` loaded.
