@@ -19,7 +19,7 @@ funds:
   - {ticker: NDQ.AX, role: narrow, name: Betashares Nasdaq 100, holds: "100 large Nasdaq-listed companies, heavy in technology.", fee_pct: 0.48, fee_source: Betashares}
   - {ticker: ASIA.AX, role: narrow, name: Betashares Asia Tech Tigers, holds: "50 Asian technology and online retail companies, including TSMC.", fee_pct: 0.67, fee_source: Betashares}
   - {ticker: VAP.AX, role: narrow, name: Vanguard Australian Property, holds: "Australian listed property trusts.", fee_pct: 0.23, fee_source: Vanguard}
-  - {ticker: VAF.AX, role: cushion, name: Vanguard Australian Bonds, holds: "Loans to governments and companies. Usually falls less than shares and grows less.", fee_pct: null}
+  - {ticker: VAF.AX, role: cushion, name: Vanguard Australian Bonds, holds: "Loans to governments and companies. Usually falls less than shares and grows less.", fee_pct: 0.10, fee_source: Vanguard}
 
 links:
   Vanguard: https://www.vanguard.com.au/personal/invest-with-us/etf

@@ -87,7 +87,7 @@ Living record of what is implemented and what comes next. Update this when a pha
 ### Review fixes and owner features (2026-12-24)
 - Fixed: whole-word news matching, dead Reuters feeds replaced by CNBC, repeating alerts, dry-run recording messages, stale adjusted prices, unfinished-day prices, ignored settings, mixed-currency split.
 - Added: `src/planner.py`, `src/llm.py`, `src/glossary.py`, `src/env.py`, `config/portfolio.yaml`, new dashboard, VGS.AX.
-- Added: Discover screen (`src/discover.py`, `config/discover.yaml`). Fees for VGE and VAF are not yet checked. The Learn screen has a how-to guide; screens were checked in a headless browser.
+- Added: Discover screen (`src/discover.py`, `config/discover.yaml`). The VGE fee is not yet checked. The Learn screen has a how-to guide; screens were checked in a headless browser.
 - Verified: `uv run pytest -q` => 90 passed; live fetch + pipeline + every dashboard page on a throwaway copy.
 - Not verified: a real AI reply and a real Telegram send (need the owner's keys); unattended scheduled runs.
 
@@ -123,7 +123,7 @@ uv run python -m src.backup
 ## Next steps (resume here)
 
 1. Owner adds keys to `.env`, tests Telegram and AI explanations, and installs the daily schedule.
-2. Hosting (Phase 11) if alerts should work while the laptop is off.
+2. Hosting (Phase 11): follow `docs/setup-guide.md` section 9 (Oracle + Tailscale). Checked locally on a fresh clone (Python 3.12, ARM wheels); not yet run on a real server.
 3. Later: single-company analysis (needs separate rules), company/fund costs and overlap view, tax summary.
 
 ## Open decisions (see docs)

@@ -101,4 +101,4 @@ Secrets (e.g. Telegram token) must come from environment variables, not files in
 
 ## Daily use
 
-`uv run streamlit run src/dashboard.py`, then press **Update data**. "This month" suggests what to buy; record purchases there. Alerts and AI explanations are optional: see `docs/setup-guide.md` section 10.
+`scripts/start.sh` (or `scripts/start.sh --update` to fetch new data first), then press **Update data**. "This month" suggests what to buy; record purchases there. Alerts and AI explanations are optional: see `docs/setup-guide.md` section 10.
